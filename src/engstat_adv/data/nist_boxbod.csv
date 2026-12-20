@@ -1,0 +1,9 @@
+# Archival public-domain NIST Statistical Reference Dataset: BoxBOD (Box, Hunter & Hunter, 1978).
+# Model: y = b1 * (1 - exp(-b2 * x)); certified b1 = 213.80940889, b2 = 0.54723748542, sigma = 17.088072423.
+day,bod_mg_l
+1,109
+2,149
+3,149
+5,191
+7,213
+10,224

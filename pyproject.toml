@@ -1,0 +1,100 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "engstat-advanced"
+version = "1.0.0"
+description = "Advanced Engineering Statistics in Python — Volume II open textbook (32 executed notebooks) and lightweight NumPy/SciPy library for multivariate SPC, accelerated life & degradation reliability, extreme values, FORM/SORM, and Bayesian/sequential inference."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "DATA_LICENSE.md"]
+authors = [{ name = "Yanwei Wang", email = "wangyanwei@gmail.com" }]
+keywords = [
+    "engineering statistics",
+    "multivariate SPC",
+    "Hotelling T2",
+    "PCA fault detection",
+    "accelerated life testing",
+    "Arrhenius",
+    "degradation reliability",
+    "extreme value theory",
+    "FORM",
+    "Bayesian calibration",
+    "MCMC",
+    "sequential probability ratio test",
+    "rheology",
+    "chemical engineering",
+    "materials science",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Manufacturing",
+    "Intended Audience :: Education",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Chemistry",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+dependencies = ["numpy>=1.24", "scipy>=1.11"]
+
+[project.optional-dependencies]
+viz = ["matplotlib>=3.7"]
+validation = ["statsmodels>=0.14", "pandas>=1.5"]
+notebooks = ["matplotlib>=3.7", "pandas>=1.5", "pillow>=9", "jupyterlab>=4", "nbformat>=5.9", "nbclient>=0.9", "ipykernel>=6"]
+book = ["jupyter-book>=2.0"]
+test = ["pytest>=8", "matplotlib>=3.7", "pandas>=1.5", "statsmodels>=0.14", "nbformat>=5.9", "markdown-it-py>=3.0", "pyyaml>=6.0"]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "matplotlib>=3.7",
+    "pillow>=9",
+    "statsmodels>=0.14",
+    "pandas>=1.5",
+    "nbformat>=5.9",
+    "nbclient>=0.9",
+    "ipykernel>=6",
+    "markdown-it-py>=3.0",
+    "pyyaml>=6.0",
+]
+all = ["engstat-advanced[viz,validation,notebooks,book,dev]"]
+
+[project.urls]
+Homepage = "https://github.com/ktwyw/engstat-advanced"
+Documentation = "https://ktwyw.github.io/engstat-advanced/"
+Repository = "https://github.com/ktwyw/engstat-advanced"
+Issues = "https://github.com/ktwyw/engstat-advanced/issues"
+Validation = "https://github.com/ktwyw/engstat-advanced/blob/main/docs/VALIDATION.md"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+engstat_adv = ["data/*.csv"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "src/engstat_adv"]
+addopts = "--doctest-modules"
+filterwarnings = ["error::FutureWarning", "error::DeprecationWarning:engstat_adv.*"]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["notebooks/*.ipynb", "solutions/*.ipynb"]
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E731", "B023", "E402", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+"notebooks/*.py" = ["E501", "E702"]
+"solutions/*.py" = ["E501", "E702"]
+"docs/*" = ["E501"]

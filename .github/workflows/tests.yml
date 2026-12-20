@@ -1,0 +1,148 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  lint:
+    name: Ruff lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m pip install --upgrade pip ruff
+          ruff check .
+
+  minimal-wheel:
+    name: Minimal NumPy/SciPy wheel (no Matplotlib or pandas)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build wheel and test in clean NumPy/SciPy-only virtualenv
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel --outdir /tmp/dist
+          python -m venv /tmp/min_env
+          /tmp/min_env/bin/python -m pip install --upgrade pip
+          /tmp/min_env/bin/pip install /tmp/dist/engstat_advanced-*.whl
+          cd /tmp
+          /tmp/min_env/bin/python - << 'PY'
+          import importlib.metadata, importlib.util, sys
+
+          assert importlib.util.find_spec("matplotlib") is None
+          assert importlib.util.find_spec("pandas") is None
+          assert importlib.util.find_spec("statsmodels") is None
+
+          import engstat_adv as esa
+          assert esa.__version__ == importlib.metadata.version("engstat-advanced")
+          assert "matplotlib" not in sys.modules
+          assert "cycler" not in sys.modules
+          assert "pandas" not in sys.modules
+
+          hb = esa.datasets.load("uss_halfbeak")
+          nhpp = esa.repairable.crow_amsaa(hb["hours"])
+          assert nhpp.beta > 2.5
+          ins = esa.datasets.load("nelson_insulation")
+          alt_fit = esa.alt.fit_arrhenius(ins["hours"], ins["temp_c"], ins["failed"], dist="lognorm")
+          assert alt_fit.activation_energy_ev > 0.5
+          print(f"Minimal core wheel OK (v{esa.__version__})")
+          PY
+
+  validation:
+    name: Stratified reference validation (NIST StRD, archival tables, cross-checks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[test]"
+      - name: Validate against certified reference values
+        env:
+          MPLBACKEND: Agg
+          OPENBLAS_NUM_THREADS: "1"
+        run: python docs/validate.py --check
+
+  test:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.10"
+          - os: ubuntu-latest
+            python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: ubuntu-latest
+            python-version: "3.13"
+          - os: ubuntu-latest
+            python-version: "3.14"
+          - os: windows-latest
+            python-version: "3.12"
+          - os: macos-latest
+            python-version: "3.12"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[test]"
+      - name: Run pytest with strict warnings
+        env:
+          MPLBACKEND: Agg
+        run: pytest -p no:cacheprovider -W error -q
+
+  notebooks:
+    name: Execute all 32 notebooks cleanly (Python 3.12)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install notebook dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[notebooks,test]"
+      - name: Verify stored notebooks are in sync and execute all 32 notebooks
+        env:
+          MPLBACKEND: Agg
+        run: |
+          python notebooks/build_notebooks.py --check
+          python solutions/build_solutions.py --check
+          python - << 'PY'
+          from pathlib import Path
+          import nbclient, nbformat
+
+          root = Path(".")
+          paths = sorted((root / "notebooks").glob("[0-9][0-9]_*.ipynb")) + sorted(
+              (root / "solutions").glob("[0-9][0-9]_solutions.ipynb")
+          )
+          assert len(paths) == 32, f"Expected 32 notebooks, found {len(paths)}"
+          for p in paths:
+              nb = nbformat.read(p, as_version=4)
+              nbclient.NotebookClient(
+                  nb,
+                  timeout=600,
+                  kernel_name="python3",
+                  resources={"metadata": {"path": str(p.parent)}},
+              ).execute()
+              print(f"Executed {p.as_posix()} OK")
+          PY

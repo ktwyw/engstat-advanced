@@ -1,0 +1,128 @@
+version: 1
+project:
+  id: engstat-advanced-learning-by-computing-2026
+  title: "Advanced Engineering Statistics in Python"
+  subtitle: "Volume II · Multivariate Process Monitoring, Accelerated Reliability, Extreme Values, and Bayesian Decisions — Learned Step by Step in Python"
+  description: "Volume II companion to engstat: an open textbook of 32 executed Jupyter notebooks (16 chapters and 16 worked-solution tutorials covering 48 exercises) paired with engstat_adv, a lightweight NumPy/SciPy library for chemical, rheological, and materials engineering statistics."
+  authors:
+    - name: Yanwei Wang
+      email: wangyanwei@gmail.com
+      orcid: 0000-0002-8488-9833
+      url: https://research.nu.edu.kz/en/persons/yanwei-wang/
+      affiliations:
+        - School of Engineering, Nazarbayev University, Astana, Kazakhstan
+  github: https://github.com/ktwyw/engstat-advanced
+  license:
+    code: MIT
+    content: CC-BY-4.0
+  keywords:
+    - advanced engineering statistics
+    - multivariate SPC
+    - PCA fault diagnosis
+    - rheological profile monitoring
+    - accelerated life testing
+    - degradation reliability
+    - repairable systems
+    - extreme value theory
+    - structural reliability FORM
+    - Bayesian calibration
+    - sequential probability ratio test
+  exclude:
+    - README.md
+    - CHANGELOG.md
+    - DATA_LICENSE.md
+    - notebooks/README.md
+    - solutions/README.md
+    - _build/**
+  toc:
+    - file: docs/intro.md
+      title: Overview & Study Guide
+    - title: "Part I · Autocorrelated & Multivariate Process Monitoring"
+      children:
+        - file: notebooks/01_autocorrelated_spc.ipynb
+          title: "01 · Autocorrelated Process Streams and Innovation Charts"
+        - file: notebooks/02_multivariate_spc.ipynb
+          title: "02 · Multivariate Control Charts: Hotelling T2, MEWMA & MCUSUM"
+        - file: notebooks/03_pca_fault_diagnosis.ipynb
+          title: "03 · PCA Latent-Space Monitoring (T2 + Q) and Sensor Fault Isolation"
+        - file: notebooks/04_profiles_and_changepoints.ipynb
+          title: "04 · Rheological Profile Monitoring and Change-Point Detection"
+    - title: "Part II · Accelerated Life, Degradation & Repairable Systems"
+      children:
+        - file: notebooks/05_interval_censoring_competing_risks.ipynb
+          title: "05 · Interval Censoring, Turnbull Survival & Competing Risks"
+        - file: notebooks/06_accelerated_life_testing.ipynb
+          title: "06 · Accelerated Life Testing: Arrhenius, Eyring & Power Laws"
+        - file: notebooks/07_degradation_and_rul.ipynb
+          title: "07 · Degradation-Path Reliability and Remaining Useful Life"
+        - file: notebooks/08_repairable_systems.ipynb
+          title: "08 · Repairable Systems: Crow–AMSAA Processes and MCF"
+    - title: "Part III · Extreme Values, Structural Risk & Modern Screening"
+      children:
+        - file: notebooks/09_extreme_value_gev.ipynb
+          title: "09 · Block Maxima and Generalized Extreme Value Return Levels"
+        - file: notebooks/10_peaks_over_threshold_gpd.ipynb
+          title: "10 · Peaks Over Threshold and Pitting-Corrosion Upscaling"
+        - file: notebooks/11_structural_reliability_form.ipynb
+          title: "11 · Structural Limit States: FORM, SORM & Importance Sampling"
+        - file: notebooks/12_fdr_and_conformal_prediction.ipynb
+          title: "12 · False Discovery Control and Conformal Prediction Intervals"
+    - title: "Part IV · Bayesian Calibration, Pooling & Sequential Decisions"
+      children:
+        - file: notebooks/13_bayesian_reliability.ipynb
+          title: "13 · Bayesian Inference and Zero-Failure Qualification"
+        - file: notebooks/14_mcmc_physical_calibration.ipynb
+          title: "14 · MCMC Physical Calibration and Identifiability Ridges"
+        - file: notebooks/15_hierarchical_and_discrepancy.ipynb
+          title: "15 · Hierarchical Multi-Lot Pooling and Model Discrepancy"
+        - file: notebooks/16_sequential_testing_sprt.ipynb
+          title: "16 · Sequential Testing (Wald SPRT) and Interim Stopping"
+    - title: "Worked Solutions (Chapters 01–16)"
+      children:
+        - file: solutions/01_solutions.ipynb
+          title: "S01 · Solutions: Autocorrelated Streams & Innovation Charts"
+        - file: solutions/02_solutions.ipynb
+          title: "S02 · Solutions: Hotelling T2, MEWMA & MCUSUM"
+        - file: solutions/03_solutions.ipynb
+          title: "S03 · Solutions: PCA Monitoring & Sensor Fault Isolation"
+        - file: solutions/04_solutions.ipynb
+          title: "S04 · Solutions: Flow-Curve Profiles & Change-Points"
+        - file: solutions/05_solutions.ipynb
+          title: "S05 · Solutions: Interval Censoring & Competing Risks"
+        - file: solutions/06_solutions.ipynb
+          title: "S06 · Solutions: Arrhenius & Power-Law ALT"
+        - file: solutions/07_solutions.ipynb
+          title: "S07 · Solutions: Degradation Paths & Remaining Useful Life"
+        - file: solutions/08_solutions.ipynb
+          title: "S08 · Solutions: Repairable Fleets, Crow–AMSAA & MCF"
+        - file: solutions/09_solutions.ipynb
+          title: "S09 · Solutions: GEV Maxima & Return Levels"
+        - file: solutions/10_solutions.ipynb
+          title: "S10 · Solutions: Generalized Pareto & Pit Upscaling"
+        - file: solutions/11_solutions.ipynb
+          title: "S11 · Solutions: FORM, SORM & Importance Sampling"
+        - file: solutions/12_solutions.ipynb
+          title: "S12 · Solutions: Benjamini–Hochberg FDR & Conformal Bounds"
+        - file: solutions/13_solutions.ipynb
+          title: "S13 · Solutions: Zero-Failure Bayesian Reliability"
+        - file: solutions/14_solutions.ipynb
+          title: "S14 · Solutions: MCMC Kinetics Calibration"
+        - file: solutions/15_solutions.ipynb
+          title: "S15 · Solutions: Hierarchical Pooling & Discrepancy"
+        - file: solutions/16_solutions.ipynb
+          title: "S16 · Solutions: Wald SPRT & Group-Sequential Stopping"
+    - title: "Reference Appendices"
+      children:
+        - file: docs/notation.md
+          title: Glossary, Notation & Conventions
+        - file: docs/THEORY.md
+          title: Mathematical Formulations & Algorithms
+        - file: docs/VALIDATION.md
+          title: Reference Validation Report (193 Checks)
+        - file: docs/references.md
+          title: Bibliography & Primary Sources
+site:
+  template: book-theme
+  options:
+    folders: true
+    outline_maxdepth: 2
