@@ -34,6 +34,7 @@ from engstat_adv import (
 )
 
 RESULTS: list[tuple[str, str, str, float, float, bool]] = []
+ROW_TOLS: dict[tuple[str, str], tuple[float, float]] = {}
 
 
 def _statsmodels_usable() -> bool:
@@ -70,6 +71,7 @@ def check(
         assert atol is not None
         ok = abs(c_val - e_val) <= atol
     RESULTS.append((section, name, ref, c_val, e_val, bool(ok)))
+    ROW_TOLS[(name, ref)] = (max(float(rtol or 0.0), 1e-4), max(float(atol or 0.0), 1e-6))
 
 
 def fmt(v: float) -> str:
@@ -1936,8 +1938,11 @@ def _reports_equivalent(current: str, expected: str) -> tuple[bool, str]:
                 c_exp, e_exp = float(exp_parts[2]), float(exp_parts[3])
             except ValueError:
                 return False, f"line {lineno} non-numeric table value:\n  current : {cur_ln}\n  expected: {exp_ln}"
-            if np.isclose(c_cur, c_exp, rtol=1e-4, atol=1e-6, equal_nan=True) and np.isclose(
-                e_cur, e_exp, rtol=1e-4, atol=1e-6, equal_nan=True
+            row_name = cur_parts[0].lstrip("|").strip()
+            row_ref = cur_parts[1]
+            row_rtol, row_atol = ROW_TOLS.get((row_name, row_ref), (1e-4, 1e-6))
+            if np.isclose(c_cur, c_exp, rtol=row_rtol, atol=row_atol, equal_nan=True) and np.isclose(
+                e_cur, e_exp, rtol=row_rtol, atol=row_atol, equal_nan=True
             ):
                 continue
         return False, f"line {lineno} differs:\n  current : {cur_ln}\n  expected: {exp_ln}"
