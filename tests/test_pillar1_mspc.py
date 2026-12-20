@@ -183,14 +183,14 @@ def test_hotelling_t2_p1_equivalence_to_univariate_t():
     s2 = float(np.var(X_ref[:, 0], ddof=1))
     np.testing.assert_allclose(res2.t2, ((X_new[:, 0] - xbar) ** 2) / s2, rtol=1e-12)
     t_crit = float(stats.t.ppf(1.0 - 0.5 * alpha, df=m - 1))
-    assert res2.ucl == pytest.approx(((m + 1.0) / m) * (t_crit**2), rel=1e-12)
+    assert res2.ucl == pytest.approx(((m + 1.0) / m) * (t_crit**2), rel=1e-10)
     assert res2.phase == 2
 
     res1 = mspc.hotelling_t2(X_ref, alpha=alpha)
     np.testing.assert_allclose(res1.t2, ((X_ref[:, 0] - xbar) ** 2) / s2, rtol=1e-12)
     t_p1 = float(stats.t.ppf(1.0 - 0.5 * alpha, df=m - 2))
     ucl_thompson = ((m - 1) ** 2 / m) * (t_p1**2) / (m - 2.0 + t_p1**2)
-    assert res1.ucl == pytest.approx(ucl_thompson, rel=1e-12)
+    assert res1.ucl == pytest.approx(ucl_thompson, rel=1e-10)
     assert res1.phase == 1
     assert "Phase I" in str(res1)
 

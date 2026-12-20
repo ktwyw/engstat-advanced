@@ -102,14 +102,14 @@ Validation strata span certified NIST Statistical Reference Datasets (`Misra1a`,
 
 | Check | Reference | engstat_adv | Reference value | Status |
 |---|---|---|---|:-:|
-| Uncensored lognormal fit_interval mu_log | closed-form mean(ln t) | 4.15042852 | 4.15042852 | pass |
-| Uncensored lognormal fit_interval sigma_log | closed-form std(ln t, ddof=0) | 0.4711657668 | 0.4711657668 | pass |
-| Uncensored Weibull fit_interval beta vs SciPy | scipy.stats.weibull_min.fit | 2.442263592 | 2.442268751 | pass |
-| Uncensored Weibull fit_interval eta vs SciPy | scipy.stats.weibull_min.fit | 79.71855949 | 79.71851496 | pass |
-| Narrow-interval Weibull beta converges to exact uncensored MLE | limit delta_t -> 0 | 2.442274153 | 2.442263592 | pass |
-| Narrow-interval Weibull B10 converges to exact uncensored B10 | limit delta_t -> 0 | 31.72420087 | 31.72406507 | pass |
+| Uncensored lognormal fit_interval mu_log | closed-form mean(ln t) | 4.150428521 | 4.15042852 | pass |
+| Uncensored lognormal fit_interval sigma_log | closed-form std(ln t, ddof=0) | 0.4711657665 | 0.4711657668 | pass |
+| Uncensored Weibull fit_interval beta vs SciPy | scipy.stats.weibull_min.fit | 2.442263612 | 2.442268751 | pass |
+| Uncensored Weibull fit_interval eta vs SciPy | scipy.stats.weibull_min.fit | 79.71855983 | 79.71851496 | pass |
+| Narrow-interval Weibull beta converges to exact uncensored MLE | limit delta_t -> 0 | 2.442260127 | 2.442263612 | pass |
+| Narrow-interval Weibull B10 converges to exact uncensored B10 | limit delta_t -> 0 | 31.72402694 | 31.72406544 | pass |
 | Mixed-censoring Weibull beta scale invariance (10^9x) | exact scale invariance | 1.03360571 | 1.03360571 | pass |
-| Mixed-censoring Weibull B10 scale equivariance (10^9x) | exact scale equivariance | 9.171043155 | 9.171043155 | pass |
+| Mixed-censoring Weibull B10 scale equivariance (10^9x) | exact scale equivariance | 9.171043157 | 9.171043157 | pass |
 | Turnbull EM survival matches Kaplan-Meier on right-censored data | Turnbull (1976) right-censored theorem | 4.486411243e-13 | 0 | pass |
 | Turnbull equivalence-class mass sums to 1 | probability conservation | 1 | 1 | pass |
 | Competing risks exact conservation S(t) + sum_k CIF_k(t) == 1 | Aalen-Johansen partition theorem | 0 | 0 | pass |

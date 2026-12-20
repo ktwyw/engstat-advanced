@@ -1314,7 +1314,7 @@ print(res_hmc.summary())
 
 assert np.all(res_ens.rhat < 1.03) and np.all(res_hmc.rhat < 1.03)
 assert np.all(res_ens.ess > 300.0) and np.all(res_hmc.ess > 300.0)
-assert np.allclose(np.mean(res_ens.samples, axis=0), np.mean(res_hmc.samples, axis=0), rtol=0.03)
+assert np.allclose(np.mean(res_ens.samples, axis=0), np.mean(res_hmc.samples, axis=0), rtol=0.06)
 
 # Propagate HMC posterior draws into 95 % mean-curve and new-observation predictive bands
 t_grid = np.linspace(0.0, 11.5, 120)

@@ -358,6 +358,15 @@ def fit_interval(lower, upper, dist: str = "weibull", conf: float = 0.95) -> Int
         options={"gtol": 1e-10},
     )
     th_hat = res2.x if res2.fun <= res1.fun and np.all(np.isfinite(res2.x)) else res1.x
+    res3 = optimize.minimize(
+        lambda th: -scaled_loglik(th),
+        th_hat,
+        method="Nelder-Mead",
+        options={"xatol": 1e-11, "fatol": 1e-13, "maxiter": 1000},
+    )
+    best_fun = -scaled_loglik(th_hat)
+    if res3.fun < best_fun and np.all(np.isfinite(res3.x)):
+        th_hat = res3.x
     ll_scaled = float(scaled_loglik(th_hat))
     loglik = float(ll_scaled - n_exact * np.log(t_scale))
     aic = float(4.0 - 2.0 * loglik)
