@@ -19,6 +19,16 @@ from ._common import (
     table,
 )
 
+__all__ = [
+    "BayesianWeibullPosterior",
+    "ConjugatePosterior",
+    "WeibayesPlanResult",
+    "bayesian_weibull_grid",
+    "beta_binomial",
+    "gamma_poisson",
+    "weibayes_zero_failure",
+]
+
 
 def _validate_eval_input(x) -> tuple[np.ndarray, bool]:
     """Validate scalar or array input for posterior pdf/cdf evaluation."""
@@ -40,9 +50,9 @@ def _beta_hpd(a: float, b: float, conf: float) -> tuple[float, float]:
     alpha = 1.0 - conf
     if a == 1.0 and b == 1.0:
         return (0.5 * alpha, 1.0 - 0.5 * alpha)
-    if a <= 1.0 and b > 1.0:
+    if a <= 1.0 and b >= 1.0:
         return (0.0, float(stats.beta.ppf(conf, a, b)))
-    if a > 1.0 and b <= 1.0:
+    if a >= 1.0 and b <= 1.0:
         return (float(stats.beta.ppf(1.0 - conf, a, b)), 1.0)
     if a < 1.0 and b < 1.0:
         hi_left = float(stats.beta.ppf(conf, a, b))
@@ -217,9 +227,9 @@ def beta_binomial(
         mode: float | None = (a_post - 1.0) / (ab - 2.0)
     elif a_post == 1.0 and b_post == 1.0:
         mode = None
-    elif a_post <= 1.0 and b_post > 1.0:
+    elif a_post <= 1.0 and b_post >= 1.0:
         mode = 0.0
-    elif a_post > 1.0 and b_post <= 1.0:
+    elif a_post >= 1.0 and b_post <= 1.0:
         mode = 1.0
     else:
         mode = None
@@ -431,26 +441,54 @@ def bayesian_weibull_grid(
 
     # Log-posterior in shifted coordinates (u = ln(beta), w = ln(eta / t_scale))
     # Since du = d(beta)/beta, lognormal prior density p(beta) d(beta) equals Gaussian density N(u; mu_b, sigma_b^2) du.
+    exp_cap = 650.0
+    exp_cap_val = math.exp(exp_cap)
+
     def neg_log_post_scalar(uv: np.ndarray) -> float:
         u = float(uv[0])
         w = float(uv[1])
         if u < mu_b - 12.0 * sigma_b - 5.0 or u > mu_b + 12.0 * sigma_b + 5.0:
             return 1e100
         beta = math.exp(u)
-        expo = np.clip(beta * (z_norm - w), -700.0, 700.0)
-        ll = r * u - r * beta * w + (beta - 1.0) * sum_z_fail - float(np.sum(np.exp(expo)))
+        raw_expo = beta * (z_norm - w)
+        safe_expo = np.clip(raw_expo, -700.0, exp_cap)
+        # C^1 linear extrapolation above exp_cap prevents float64 overflow while preserving non-vanishing slope
+        exp_terms = np.where(
+            raw_expo > exp_cap,
+            exp_cap_val * (1.0 + np.maximum(raw_expo - exp_cap, 0.0)),
+            np.exp(safe_expo),
+        )
+        ll = r * u - r * beta * w + (beta - 1.0) * sum_z_fail - float(np.sum(exp_terms))
         lp = -0.5 * ((u - mu_b) / sigma_b) ** 2 - 0.5 * ((w - mu_le_norm) / le_sd) ** 2
         val = -(ll + lp)
         return val if np.isfinite(val) else 1e100
 
-    opt = optimize.minimize(
-        neg_log_post_scalar,
-        x0=np.array([mu_b, mu_le_norm], dtype=float),
-        method="Nelder-Mead",
-        options={"xatol": 1e-8, "fatol": 1e-8, "maxiter": 1000},
-    )
-    u_map, w_map = float(opt.x[0]), float(opt.x[1])
-    lp_max = -float(opt.fun)
+    # Data-driven Weibull moment seed + prior mean seed so MAP search converges even when prior is far from data
+    if r >= 2:
+        sd_zf = float(np.std(z_norm[d], ddof=1))
+        beta_mom = float(np.clip((math.pi / math.sqrt(6.0)) / sd_zf, 0.2, 25.0)) if sd_zf > 1e-6 else b_mean
+    else:
+        beta_mom = b_mean
+    u_mom = math.log(beta_mom)
+    w_mom = (1.0 / beta_mom) * (float(special.logsumexp(beta_mom * z_norm)) - math.log(max(r, 1)))
+
+    seeds = [
+        np.array([u_mom, w_mom], dtype=float),
+        np.array([mu_b, mu_le_norm], dtype=float),
+    ]
+    best_opt = None
+    for x_seed in seeds:
+        cand_opt = optimize.minimize(
+            neg_log_post_scalar,
+            x0=x_seed,
+            method="Nelder-Mead",
+            options={"xatol": 1e-9, "fatol": 1e-9, "maxiter": 1500},
+        )
+        if best_opt is None or float(cand_opt.fun) < float(best_opt.fun):
+            best_opt = cand_opt
+    assert best_opt is not None
+    u_map, w_map = float(best_opt.x[0]), float(best_opt.x[1])
+    lp_max = -float(best_opt.fun)
 
     # Estimate local curvature around MAP to adaptively bracket tight AND wide tails
     hu = max(1e-4, 0.05 * sigma_b)

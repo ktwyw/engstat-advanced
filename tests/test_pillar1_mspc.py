@@ -336,10 +336,66 @@ def test_pca_monitor_full_rank_zero_residual_limit():
     assert model_full.q_ucl == 0.0
 
     res = model_full.evaluate(X_ref[:5])
-    np.testing.assert_allclose(res.q_spe, 0.0, atol=1e-24)
+    assert np.all(res.q_spe == 0.0)
+    assert not np.any(res.out_of_control_q)
+    cont_full = model_full.contributions(X_ref[0])
+    assert np.all(cont_full["q"] == 0.0)
+    with pytest.raises(ValueError, match="n_components < p"):
+        model_full.isolate_sensor_fault(X_ref[0])
+
     ht = mspc.hotelling_t2(X_ref[:5], X_ref=X_ref, alpha=0.01)
     np.testing.assert_allclose(res.t2, ht.t2, rtol=1e-12)
     assert model_full.t2_ucl == pytest.approx(ht.ucl, rel=1e-12)
+
+
+def test_residual_chart_startup_innovation_standardization():
+    rng = np.random.default_rng(1701)
+    phi = 0.92
+    sigma_e = 0.5
+    e0_vals = []
+    e_rest_vals = []
+    for _ in range(300):
+        eps = rng.normal(0.0, sigma_e, size=120)
+        x = np.empty(120, dtype=float)
+        x[0] = eps[0] / np.sqrt(1.0 - phi**2)
+        for t in range(1, 120):
+            x[t] = phi * x[t - 1] + eps[t]
+        rc = autocorr.residual_chart(x, order=1, L=3.0)
+        e0_vals.append(float(rc.residuals[0]))
+        e_rest_vals.append(float(rc.residuals[50]))
+    assert float(np.std(e0_vals, ddof=1)) == pytest.approx(sigma_e, rel=0.12)
+    assert float(np.std(e_rest_vals, ddof=1)) == pytest.approx(sigma_e, rel=0.12)
+
+
+def test_mewma_and_mcusum_phase1_successive_differences_and_arl0_calibration():
+    rng = np.random.default_rng(4242)
+    # Phase I stream with large sustained step shift at midpoint: successive differences prevent masking
+    X_p1 = np.vstack([rng.normal(0.0, 1.0, size=(60, 3)), rng.normal(3.0, 1.0, size=(60, 3))])
+    mew_p1 = mspc.mewma(X_p1, X_ref=None, lam=0.2)
+    mcu_p1 = mspc.mcusum(X_p1, X_ref=None, k=0.5)
+    assert int(np.sum(mew_p1.out_of_control)) >= 20
+    assert int(np.sum(mcu_p1.out_of_control)) >= 20
+
+    # Crosier (1988) Table 1 p-scaled default h calibration (ARL0 = 200)
+    X_ref2 = rng.normal(0.0, 1.0, size=(80, 2))
+    X_ref8 = rng.normal(0.0, 1.0, size=(80, 8))
+    mc2 = mspc.mcusum(X_ref2[:10], X_ref=X_ref2, k=0.5, h=None, arl0=200.0)
+    mc8 = mspc.mcusum(X_ref8[:10], X_ref=X_ref8, k=0.5, h=None, arl0=200.0)
+    assert mc2.h == pytest.approx(5.50, abs=0.03)
+    assert mc8.h > 12.0
+
+    # MEWMA optional arl0 calibration
+    ew2_arl = mspc.mewma(X_ref2[:10], X_ref=X_ref2, lam=0.2, arl0=200.0)
+    ew8_arl = mspc.mewma(X_ref8[:10], X_ref=X_ref8, lam=0.2, arl0=200.0)
+    assert 9.4 < ew2_arl.ucl < 10.1
+    assert ew8_arl.ucl > 20.0
+    ew_lam1_arl = mspc.mewma(X_ref2[:10], X_ref=X_ref2, lam=1.0, arl0=200.0)
+    assert ew_lam1_arl.ucl == pytest.approx(float(stats.chi2.ppf(1.0 - 1.0 / 200.0, df=2)), rel=1e-10)
+
+    with pytest.raises(ValueError, match="arl0 must be > 1"):
+        mspc.mcusum(X_ref2, arl0=1.0)
+    with pytest.raises(ValueError, match="arl0 must be > 1"):
+        mspc.mewma(X_ref2, arl0=0.5)
 
 
 # =============================================================================
@@ -530,6 +586,26 @@ def test_bocpd_extreme_jump_logspace_stability():
     assert np.all(np.isfinite(res.changepoint_prob))
     assert np.all(np.isfinite(res.predictive_mean))
     assert int(res.alert_indices[0]) == 50
+
+
+def test_bocpd_hazard_reset_predictive_mean_and_max_run_length():
+    y = np.array([10.0, 12.0, 11.0, 11.5, 20.0, 20.5, 20.2, 19.8, 20.1, 20.3])
+    hz = 0.2
+    mu0 = 4.0
+    kap0 = 0.5
+    res = changepoint.bocpd(y, hazard=hz, mu0=mu0, kappa0=kap0, alpha0=1.5, beta0=1.5, alert_drop=2)
+    # At t = 1: posterior mean after y[0]=10 is (kap0*mu0 + y[0])/(kap0 + 1) = (2 + 10)/1.5 = 8.0
+    # Hazard-reset predictive mean = (1 - hz) * 8.0 + hz * 4.0 = 6.4 + 0.8 = 7.2
+    expected_pm1 = (1.0 - hz) * ((kap0 * mu0 + y[0]) / (kap0 + 1.0)) + hz * mu0
+    assert res.predictive_mean[1] == pytest.approx(expected_pm1, rel=1e-13)
+
+    rng = np.random.default_rng(313)
+    y_long = np.concatenate([rng.normal(0.0, 0.25, 70), rng.normal(2.5, 0.25, 70)])
+    b_cap = changepoint.bocpd(y_long, hazard=1.0 / 60.0, max_run_length=25)
+    assert b_cap.run_length_probs.shape == (140, 26)
+    np.testing.assert_allclose(np.sum(b_cap.run_length_probs, axis=1), 1.0, atol=1e-12)
+    assert b_cap.alert_indices.size == 1
+    assert abs(int(b_cap.alert_indices[0]) - 70) <= 2
 
 
 # =============================================================================

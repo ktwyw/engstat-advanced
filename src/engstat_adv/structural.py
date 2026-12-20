@@ -563,10 +563,18 @@ def form(
     grad0 = _grad_G_u(G_fn, u_curr)
     norm_grad0 = float(np.linalg.norm(grad0))
     if norm_grad0 == 0.0:
-        # Perturb slightly off critical saddle at u=0 if needed
-        u_curr = np.full(d, 0.1 / math.sqrt(d), dtype=float)
-        grad0 = _grad_G_u(G_fn, u_curr)
-        norm_grad0 = max(float(np.linalg.norm(grad0)), 1e-15)
+        # Perturb anisotropically off critical saddle at u=0; reject genuinely flat/constant limit states
+        ramp = np.arange(1, d + 1, dtype=float)
+        u_trial = 0.1 * ramp / float(np.linalg.norm(ramp))
+        grad_trial = _grad_G_u(G_fn, u_trial)
+        norm_trial = float(np.linalg.norm(grad_trial))
+        if norm_trial == 0.0:
+            raise ValueError(
+                "Limit-state gradient vanishes identically; FORM requires a non-constant limit-state function."
+            )
+        u_curr = u_trial
+        grad0 = grad_trial
+        norm_grad0 = norm_trial
 
     # Scale-invariant Zhang-Der Kiureghian merit penalty parameter
     c_pen = 2.0 * abs(g_origin) / (norm_grad0**2) + 10.0 / norm_grad0
@@ -713,16 +721,31 @@ def sorm(
     A = sign_align * (0.5 * (H_tan + H_tan.T)) / grad_norm
     kappas = np.linalg.eigvalsh(A)
 
-    factors = np.maximum(0.05, 1.0 + form_res.beta_hl * kappas)
-    scale_factor = float(np.prod(factors ** (-0.5)))
-    pf_sorm = float(np.clip(form_res.pf_form * scale_factor, 0.0, 1.0))
-
-    if pf_sorm <= 0.0:
-        beta_eq = float("inf")
-    elif pf_sorm >= 1.0:
-        beta_eq = -float("inf")
+    if form_res.beta_hl < 0.0:
+        # Origin lies inside failure domain: apply Breitung's Laplace curvature integral
+        # to the rare safe complement {G(u) > 0} with beta_safe = -beta_hl > 0 and kappa_safe = -kappa.
+        beta_safe = -form_res.beta_hl
+        kappas_safe = -kappas
+        factors_safe = np.maximum(0.05, 1.0 + beta_safe * kappas_safe)
+        scale_safe = float(np.prod(factors_safe ** (-0.5)))
+        p_safe = float(np.clip(float(stats.norm.cdf(-beta_safe)) * scale_safe, 0.0, 1.0))
+        pf_sorm = float(np.clip(1.0 - p_safe, 0.0, 1.0))
+        if p_safe >= 1.0:
+            beta_eq = float("inf")
+        elif p_safe <= 0.0:
+            beta_eq = -float("inf")
+        else:
+            beta_eq = -float(stats.norm.isf(p_safe))
     else:
-        beta_eq = float(stats.norm.isf(pf_sorm))
+        factors = np.maximum(0.05, 1.0 + form_res.beta_hl * kappas)
+        scale_factor = float(np.prod(factors ** (-0.5)))
+        pf_sorm = float(np.clip(form_res.pf_form * scale_factor, 0.0, 1.0))
+        if pf_sorm <= 0.0:
+            beta_eq = float("inf")
+        elif pf_sorm >= 1.0:
+            beta_eq = -float("inf")
+        else:
+            beta_eq = float(stats.norm.isf(pf_sorm))
 
     return SORMResult(
         form=form_res,
@@ -770,26 +793,40 @@ def importance_sampling(
     if g_vals is None:
         g_vals = np.array([g_row(X[k]) for k in range(n_s)], dtype=float)
 
-    failed = g_vals <= 0.0
     # Exact log likelihood ratio: -u*^T U + 0.5 ||u*||^2 = -u*^T eps - 0.5 ||u*||^2
     log_w = -(eps @ u_star) - 0.5 * float(np.dot(u_star, u_star))
     weights = np.zeros(n_s, dtype=float)
-    if np.any(failed):
-        weights[failed] = np.exp(np.clip(log_w[failed], -745.0, 700.0))
+    if form_res.beta_hl < 0.0:
+        # Origin lies inside failure domain: integrate rare safe complement I{G(U) > 0} around u*
+        safe = g_vals > 0.0
+        if np.any(safe):
+            weights[safe] = np.exp(np.clip(log_w[safe], -745.0, 700.0))
+        p_safe = float(np.mean(weights))
+        pf_se = float(np.std(weights, ddof=1) / math.sqrt(n_s))
+        pf_est = float(np.clip(1.0 - p_safe, 0.0, 1.0))
+        if p_safe >= 1.0:
+            beta_eq = float("inf")
+        elif p_safe <= 0.0:
+            beta_eq = -float("inf")
+        else:
+            beta_eq = -float(stats.norm.isf(p_safe))
+    else:
+        failed = g_vals <= 0.0
+        if np.any(failed):
+            weights[failed] = np.exp(np.clip(log_w[failed], -745.0, 700.0))
+        pf_est = float(np.mean(weights))
+        pf_se = float(np.std(weights, ddof=1) / math.sqrt(n_s))
+        if pf_est <= 0.0:
+            beta_eq = float("inf")
+        elif pf_est >= 1.0:
+            beta_eq = -float("inf")
+        else:
+            beta_eq = float(stats.norm.isf(pf_est))
 
-    pf_est = float(np.mean(weights))
-    pf_se = float(np.std(weights, ddof=1) / math.sqrt(n_s))
     cov_ratio = (pf_se / pf_est) if pf_est > 0.0 else float("inf")
     z95 = 1.959963984540054
     ci_low = max(0.0, pf_est - z95 * pf_se)
     ci_high = min(1.0, pf_est + z95 * pf_se)
-
-    if pf_est <= 0.0:
-        beta_eq = float("inf")
-    elif pf_est >= 1.0:
-        beta_eq = -float("inf")
-    else:
-        beta_eq = float(stats.norm.isf(pf_est))
 
     return ISResult(
         pf_est=pf_est,

@@ -96,6 +96,17 @@ def test_beta_binomial_boundary_and_symmetric_modes():
         abs_tol=1e-12,
     )
 
+    # Asymmetric (a < 1, b == 1) and (a == 1, b < 1) boundary modes and exact closed-form HPD bounds
+    b_half_one = bayes.beta_binomial(0, 0, prior_a=0.5, prior_b=1.0, conf=0.95)
+    assert b_half_one.mode == 0.0
+    assert b_half_one.ci_hpd[0] == 0.0
+    assert math.isclose(b_half_one.ci_hpd[1], 0.95**2, rel_tol=1e-13)
+
+    b_one_half = bayes.beta_binomial(0, 0, prior_a=1.0, prior_b=0.5, conf=0.95)
+    assert b_one_half.mode == 1.0
+    assert b_one_half.ci_hpd[1] == 1.0
+    assert math.isclose(b_one_half.ci_hpd[0], 1.0 - 0.95**2, rel_tol=1e-13)
+
 
 def test_gamma_poisson_hpd_and_boundary_mode():
     """Verify Gamma-Poisson moments, HPD <= equal-tail width, and boundary shape <= 1."""
@@ -188,6 +199,19 @@ def test_bayesian_weibull_grid_recovery_and_scale_equivariance():
     assert math.isclose(post_scaled.eta_median, post1.eta_median * scale, rel_tol=1e-6)
     assert math.isclose(post_scaled.b10_median, post1.b10_median * scale, rel_tol=1e-6)
     assert "B10" in str(post1)
+
+    # Prior mean far below data scale (triggering expo > 700 at prior seed) still converges to true posterior
+    post_far_prior = bayes.bayesian_weibull_grid(
+        obs_t,
+        failed,
+        beta_prior_mean=3.5,
+        beta_prior_sd=1.0,
+        log_eta_prior_mean=-4.0,
+        log_eta_prior_sd=10.0,
+        grid_size=100,
+    )
+    assert math.isclose(float(np.sum(post_far_prior.posterior_2d)), 1.0, rel_tol=1e-12)
+    assert post_far_prior.eta_ci[0] < true_eta < post_far_prior.eta_ci[1]
 
 
 # ---------------------------------------------------------------------------
@@ -382,6 +406,32 @@ def test_mcmc_nist_boxbod_nonlinear_posterior():
     assert abs(post_med[1] - 0.547237) < 0.12
 
 
+def test_hmc_short_burn_in_estimates_anisotropic_inv_mass():
+    """Verify HMC estimates initial diagonal inverse mass from curvature even when burn_in < 50."""
+    scales = np.array([500.0, 0.002])
+
+    def log_p(th: np.ndarray) -> float:
+        z = th / scales
+        return -0.5 * float(np.dot(z, z))
+
+    def grad_p(th: np.ndarray) -> np.ndarray:
+        return -th / (scales**2)
+
+    res = mcmc.hmc(
+        log_p,
+        theta0=np.array([100.0, -0.001]),
+        grad_log_prob_fn=grad_p,
+        n_samples=300,
+        burn_in=15,
+        n_chains=2,
+        step_size=0.15,
+        n_leapfrog=10,
+        seed=123,
+    )
+    assert res.accept_rate > 0.5
+    assert np.allclose(np.std(res.samples, axis=0, ddof=1), scales, rtol=0.25)
+
+
 # ---------------------------------------------------------------------------
 # 3. hierarchical.py tests
 # ---------------------------------------------------------------------------
@@ -411,11 +461,12 @@ def test_partial_pooling_polymer_heats_hierarchical():
 
 
 def test_partial_pooling_zero_tau_complete_shrinkage_limit():
-    """Verify REML hits tau_between == 0 when between-group spread < within-group noise."""
+    """Verify REML hits tau_between == 0 when between-group spread < within-group noise and recovers N - 1 df."""
     vals = np.array([-1.0, 0.0, 1.0, -1.02, 0.0, 1.02, -0.98, 0.0, 0.98])
     grps = np.array(["A", "A", "A", "B", "B", "B", "C", "C", "C"])
     res0 = hierarchical.partial_pooling(vals, grps)
     assert res0.tau_between == 0.0
+    assert math.isclose(res0.sigma_within, float(np.std(vals, ddof=1)), rel_tol=1e-13)
     assert np.allclose(res0.shrinkage_factors, 1.0)
     assert np.allclose(res0.shrunk_means, res0.grand_mean)
 
@@ -626,6 +677,23 @@ def test_sprt_oc_asn_binomial_efficiency_and_critical_continuity():
     oc_exp = sequential.sprt_oc_asn(np.array([0.5, 1.0, 2.0]), 0.5, 2.0, alpha=alpha, beta=beta, kind="exponential")
     assert math.isclose(oc_exp.oc_accept_h0[0], 1.0 - alpha, rel_tol=1e-12)
     assert math.isclose(oc_exp.oc_accept_h0[-1], beta, rel_tol=1e-12)
+    assert isinstance(oc_exp.fixed_n, float)
+    assert isinstance(oc_bin.fixed_n, int)
+
+    # Exact exposure-time scale equivariance between h^-1 and kh^-1 for kind="exponential"
+    oc_exp_h = sequential.sprt_oc_asn(
+        np.array([5e-4, 1e-3, 2e-3]), 5e-4, 2e-3, alpha=alpha, beta=beta, kind="exponential"
+    )
+    assert math.isclose(oc_exp_h.fixed_n, 1000.0 * oc_exp.fixed_n, rel_tol=1e-13)
+    assert np.allclose(oc_exp_h.asn, 1000.0 * oc_exp.asn, rtol=1e-13)
+
+
+def test_pillar4_explicit_dunder_all_exports():
+    for mod in (bayes, mcmc, hierarchical, sequential):
+        assert hasattr(mod, "__all__")
+        assert len(mod.__all__) >= 4
+        for sym in mod.__all__:
+            assert hasattr(mod, sym)
 
 
 def test_group_sequential_bounds_precision_and_single_look_limit():

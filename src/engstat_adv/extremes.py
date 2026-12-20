@@ -685,8 +685,13 @@ def fit_gev(maxima, method: str = "mle", conf: float = 0.95) -> GEVFit:
         ll_u = _gev_loglik(u, loc_lm, scale_lm, xi_lm)
         ll = float(ll_u - x.size * math.log(s0)) if np.isfinite(ll_u) else -float("inf")
         aic = float(6.0 - 2.0 * ll) if np.isfinite(ll) else float("inf")
-        cov_hat = D @ cov_jack_u @ D
+        cov_hat = (D @ cov_jack_u @ D).copy()
         se_hat = np.sqrt(np.maximum(0.0, np.diag(cov_hat)))
+        at_lm_box = abs(tau3) >= (0.92 - 1e-3) or xi_hat <= (-0.94 + 1e-3) or xi_hat >= (0.94 - 1e-3)
+        if at_lm_box and se_hat[2] < 1e-6:
+            se_hat[2] = np.nan
+            cov_hat[2, :] = np.nan
+            cov_hat[:, 2] = np.nan
         return GEVFit(
             loc=float(loc_hat),
             scale=float(scale_hat),
@@ -765,8 +770,16 @@ def fit_gev(maxima, method: str = "mle", conf: float = 0.95) -> GEVFit:
 
     loc_hat = m0 + s0 * loc_u
     scale_hat = s0 * scale_u
-    cov_hat = D @ cov_u @ D
+    cov_hat = (D @ cov_u @ D).copy()
     se_hat = np.sqrt(np.maximum(0.0, np.diag(cov_hat)))
+    jack_se_xi = math.sqrt(max(0.0, float(cov_jack_u[2, 2])))
+    z_mle = (u - loc_u) / scale_u
+    at_box_bound = (xi_u <= -0.949 + 1e-3) or (xi_u >= 1.499 - 1e-3)
+    at_support_bound = (xi_u != 0.0) and (float(np.min(1.0 + xi_u * z_mle)) < 1e-3)
+    if xi_u <= -0.5 or at_box_bound or at_support_bound or se_hat[2] < 1e-6 or jack_se_xi < 1e-6:
+        se_hat[2] = np.nan
+        cov_hat[2, :] = np.nan
+        cov_hat[:, 2] = np.nan
     ll_final = float(-best_nll - x.size * math.log(s0))
     aic = float(6.0 - 2.0 * ll_final)
 

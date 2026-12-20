@@ -161,6 +161,19 @@ def test_gev_profile_likelihood_asymmetric_return_level_ci() -> None:
     assert "Period" in str(rl_prof)
 
 
+def test_fit_gev_boundary_and_nonregular_shape_se_nan() -> None:
+    """When xi_hat <= -0.5 in MLE or hits box/support boundary, se[2] is NaN rather than ~1e-16."""
+    rng = np.random.default_rng(2468)
+    # Reverse-Weibull with xi = -0.85 (scipy c = +0.85) lies in Smith (1985) non-regular MLE regime xi <= -0.5
+    x_short_tail = stats.genextreme.rvs(0.85, loc=10.0, scale=2.0, size=60, random_state=rng)
+    fit_mle = extremes.fit_gev(x_short_tail, method="mle")
+    assert fit_mle.shape_xi <= -0.5
+    assert np.isnan(fit_mle.se[2])
+    # Profile-likelihood return-level CI still succeeds without relying on delta-method se[2]
+    rl_prof = fit_mle.return_level(25.0, ci_method="profile")
+    assert rl_prof.ci_low <= rl_prof.level <= rl_prof.ci_high
+
+
 def test_bundled_astana_steppe_extremes_return_levels() -> None:
     """Test GEV fits and 50-year design return levels on bundled astana_steppe_extremes dataset."""
     data = datasets.load("astana_steppe_extremes")
@@ -371,6 +384,51 @@ def test_sorm_extreme_concavity_clamp_safeguard() -> None:
     assert res.pf_breitung == pytest.approx(expected_clamped, rel=1e-4)
 
 
+def test_negative_beta_hl_sorm_complement_and_importance_sampling() -> None:
+    """When G(0) < 0 (beta_hl < 0), SORM and IS integrate the rare safe complement so P_f in (0, 1)."""
+    beta0 = 3.1
+    kappa = 0.25
+    marginals = [
+        structural.MarginalDist.normal(0.0, 1.0, "U1"),
+        structural.MarginalDist.normal(0.0, 1.0, "U2"),
+    ]
+    g_pos = lambda u: beta0 - u[1] + 0.5 * kappa * (u[0] ** 2)
+    g_neg = lambda u: -g_pos(u)
+
+    s_pos = structural.sorm(g_pos, marginals)
+    s_neg = structural.sorm(g_neg, marginals)
+    assert s_neg.form.beta_hl == pytest.approx(-beta0, abs=1e-8)
+    assert 0.0 < s_neg.pf_breitung < 1.0
+    assert s_neg.pf_breitung == pytest.approx(1.0 - s_pos.pf_breitung, rel=1e-12)
+    assert s_neg.beta_equiv == pytest.approx(-s_pos.beta_equiv, rel=1e-10)
+
+    is_neg = structural.importance_sampling(g_neg, marginals, n_samples=15000, seed=42)
+    assert 0.0 < is_neg.pf_est <= 1.0
+    assert is_neg.pf_se < 1e-3
+    pf_safe_exact, _ = integrate.quad(
+        lambda u1: float(stats.norm.sf(beta0 + 0.5 * kappa * u1 * u1) * stats.norm.pdf(u1)),
+        -12.0,
+        12.0,
+    )
+    assert abs(is_neg.pf_est - (1.0 - pf_safe_exact)) <= 3.5 * is_neg.pf_se
+
+
+def test_form_rejects_constant_limit_state_and_escapes_symmetric_saddle() -> None:
+    marginals = [
+        structural.MarginalDist.normal(0.0, 1.0, "U1"),
+        structural.MarginalDist.normal(0.0, 1.0, "U2"),
+    ]
+    with pytest.raises(ValueError, match="gradient vanishes identically"):
+        structural.form(lambda x: 5.0, marginals)
+    with pytest.raises(ValueError, match="gradient vanishes identically"):
+        structural.form(lambda x: -3.0, marginals)
+
+    # Elliptical limit state centered at u = 0: grad(0) == 0, non-constant away from origin -> beta_hl = sqrt(2)
+    res_saddle = structural.form(lambda u: 4.0 - u[0] ** 2 - 2.0 * (u[1] ** 2), marginals)
+    assert res_saddle.converged
+    assert res_saddle.beta_hl == pytest.approx(math.sqrt(2.0), rel=1e-7)
+
+
 def test_correlated_nonnormal_pressure_vessel_burst_reliability() -> None:
     """Test Nataf + FORM + SORM + IS on correlated Lognormal/Normal/Gumbel thin-walled pressure vessel."""
     # Thin-walled cylindrical pressure vessel hoop burst: g(sigma_y, t, P) = 2 * sigma_y * t - P * D
@@ -571,6 +629,37 @@ def test_jackknife_plus_high_dim_ridge_and_extreme_unit_invariance() -> None:
     # At y ~ 1e9, 1 float64 ULP is 1e9 * 2^-52 ≈ 2.2e-7; solver matches within ~1.5 ULPs!
     np.testing.assert_allclose(res_ext.lower - y_offset, res_base.lower, rtol=1e-6, atol=1e-6)
     np.testing.assert_allclose(res_ext.upper - y_offset, res_base.upper, rtol=1e-6, atol=1e-6)
+
+
+def test_jackknife_plus_zero_sv_1d_xnew_and_conformal_ulp_guard() -> None:
+    """Verify zero singular values with ridge > 0, 1D X_new handling, and exact rational alpha ULP guard."""
+    rng = np.random.default_rng(717)
+    x1 = rng.normal(0.0, 1.0, 28)
+    y = 2.0 + 1.5 * x1 + rng.normal(0.0, 0.3, 28)
+
+    # Rank-deficient matrix with exact zero and duplicate columns (s == 0) under -W error
+    X_zero_sv = np.column_stack([x1, x1, np.zeros(28)])
+    res_ridge = selective.jackknife_plus_linear(X_zero_sv, y, np.array([0.5, 0.5, 0.0]), alpha=0.10, ridge=1.5)
+    assert res_ridge.lower.shape == (1,)
+    assert np.all(np.isfinite(res_ridge.lower)) and np.all(res_ridge.upper > res_ridge.lower)
+
+    # 1D X_new for p == 1 (m test points) and mismatched 1D length rejection for p > 1
+    res_1d_p1 = selective.jackknife_plus_linear(x1[:, None], y, np.array([-1.0, 0.0, 1.0]), alpha=0.10, ridge=0.0)
+    res_2d_p1 = selective.jackknife_plus_linear(
+        x1[:, None], y, np.array([-1.0, 0.0, 1.0])[:, None], alpha=0.10, ridge=0.0
+    )
+    np.testing.assert_allclose(res_1d_p1.lower, res_2d_p1.lower, rtol=1e-14)
+    np.testing.assert_allclose(res_1d_p1.upper, res_2d_p1.upper, rtol=1e-14)
+
+    with pytest.raises(ValueError, match="does not match X_train column count"):
+        selective.jackknife_plus_linear(X_zero_sv, y, np.array([1.0, 2.0]), alpha=0.10, ridge=1.0)
+
+    # IEEE-754 1-ULP guard at exact rational alpha = 1 / (n + 1) (29 * (1 - 1/29) == 28.000000000000004 in float64)
+    alpha_exact = 1.0 / 29.0
+    cs_ulp = selective.conformal_split(y, 2.0 + 1.5 * x1, [2.0], alpha=alpha_exact)
+    jp_ulp = selective.jackknife_plus_linear(x1[:, None], y, [0.0], alpha=alpha_exact, ridge=0.0)
+    assert np.isfinite(cs_ulp.quantile_q) and np.all(np.isfinite(cs_ulp.upper))
+    assert np.isfinite(jp_ulp.quantile_q) and np.all(np.isfinite(jp_ulp.upper))
 
 
 # ===========================================================================

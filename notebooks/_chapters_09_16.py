@@ -16,9 +16,9 @@ CHAPTERS_09_16["09_extreme_value_gev"] = [
         + "\n\n"
         + """# 09 · Block Maxima and Generalized Extreme Value Return Levels
 
-**Prerequisites:** Order statistics, maximum likelihood estimation, profile likelihood intervals | **Estimated Study Time:** 90 minutes
+**Prerequisites:** [Volume I Ch. 02 (Distributions & Central Limit Theorem)](https://ktwyw.github.io/engstat/notebooks/distributions), [Volume I Ch. 03 (Confidence Intervals)](https://ktwyw.github.io/engstat/notebooks/confidence-and-tolerance-intervals), order statistics, maximum likelihood estimation | **Estimated Study Time:** 90 minutes
 
-Process cooling towers, air-cooled condensers, and outdoor winterized heat-rejection loops on the Eurasian steppe (`astana_steppe_extremes`) do not fail at average July or January temperatures. A mechanical-draft cooling loop trips when wet- and dry-bulb temperatures hit a 50-year or 100-year summer peak, while carbon-steel manifolds and instrumentation impulse lines embrittle or freeze during a 100-year winter cold snap.
+Process cooling towers, air-cooled condensers, and outdoor winterized heat-rejection loops on the Eurasian steppe (`astana_steppe_extremes`, synthetic continental-climate teaching dataset, $N = 60$ annual extremes) do not fail at average July or January temperatures. A mechanical-draft cooling loop trips when wet- and dry-bulb temperatures hit a 50-year or 100-year summer peak, while carbon-steel manifolds and instrumentation impulse lines embrittle or freeze during a 100-year winter cold snap.
 
 A common but hazardous shortcut is to compute the sample mean $\\bar x$ and standard deviation $s$ of annual peak temperatures and extrapolate a Gaussian quantile $\\bar x + z_{1 - 1/T} s$. That shortcut misapplies the Central Limit Theorem. The Central Limit Theorem governs *sums and averages* of observations, whereas structural and thermal survival is governed by the *maximum* $M_m = \\max(X_1, \\dots, X_m)$ of each annual block. Even modest heavy-tailed skewness causes a Gaussian bell curve to underpredict 100-year extremes by several degrees Celsius or tens of percent in wind and surge load, whereas bounded physical ceilings curve below a straight Gumbel line.
 
@@ -167,7 +167,7 @@ gev_models = [
     ("Fréchet ($\\\\xi = +0.25$)", extremes.GEVFit(36.0, 2.0, 0.25, np.zeros(3), np.zeros((3, 3)), 0.0, 0.0, "analytic")),
 ]
 
-x_grid = np.linspace(31.0, 54.0, 400)
+x_grid = np.linspace(31.0, 56.5, 420)
 periods = np.logspace(np.log10(1.15), np.log10(250.0), 160)
 probs = 1.0 - 1.0 / periods
 
@@ -196,12 +196,14 @@ ax2.plot(
 )
 
 ax1.axvline(36.0 - 2.0 / (-0.22), color=cols[0], ls=":", lw=1.15, label="Upper endpoint ($45.1$ $^\\\\circ$C)")
+ax1.set_xlim(31.0, 56.5)
 ax1.set_xlabel("Annual peak load / temperature ($^\\\\circ$C)")
 ax1.set_ylabel("Probability density ($^\\\\circ\\\\mathrm{C}^{-1}$)")
 ax1.legend(loc="upper right")
 plotting.panel_label(ax1, "(a)", "Analytical GEV tail densities")
 
 ax2.set_xscale("log")
+ax2.set_ylim(31.0, 64.0)
 ax2.set_xlabel("Return period $T$ (years)")
 ax2.set_ylabel("Return level $z_T$ ($^\\\\circ$C)")
 ax2.legend(loc="upper left")
@@ -215,8 +217,8 @@ assert underprediction_100 > 4.5"""
     ),
     md(
         """**How to Read Figure 9.1:**
-- **Panel (a) [Tier 1 — Exact analytical GEV densities]:** All three curves share identical location $\\mu = 36.0$ $^\\circ\\mathrm{C}$ and scale $\\sigma = 2.0$ $^\\circ\\mathrm{C}$. The reverse-Weibull indigo curve with $\\xi = -0.22$ terminates strictly at its finite physical ceiling $\\mu - \\sigma / \\xi = 45.09$ $^\\circ\\mathrm{C}$ (dotted line), the Gumbel cerulean curve with $\\xi = 0$ decays exponentially, and the Fréchet crimson curve with $\\xi = +0.25$ carries a polynomial upper tail.
-- **Panel (b) [Tier 1 — Analytical return-level curves on log-period axes]:** On logarithmic return-period axes, Gumbel return levels rise nearly linearly for $T \\ge 10$ years, reverse-Weibull bends concave-downward toward its horizontal ceiling, and Fréchet curves convex-upward. The dashed charcoal line fits a moment-matched Gaussian to the exact mean and variance of the $\\xi = +0.25$ Fréchet model; by $T = 100$ years, the Gaussian bell curve underpredicts the true Fréchet return level by $5.79$ $^\\circ\\mathrm{C}$, giving $47.49$ $^\\circ\\mathrm{C}$ instead of $53.28$ $^\\circ\\mathrm{C}$.
+- **Panel (a) — Exact analytical GEV densities:** All three curves share identical location $\\mu = 36.0$ $^\\circ\\mathrm{C}$ and scale $\\sigma = 2.0$ $^\\circ\\mathrm{C}$. The reverse-Weibull indigo curve with $\\xi = -0.22$ terminates strictly at its finite physical ceiling $\\mu - \\sigma / \\xi = 45.09$ $^\\circ\\mathrm{C}$ (dotted line), the Gumbel cerulean curve with $\\xi = 0$ decays exponentially, and the Fréchet crimson curve with $\\xi = +0.25$ carries a polynomial upper tail.
+- **Panel (b) — Analytical return-level curves on log-period axes:** On logarithmic return-period axes, Gumbel return levels rise nearly linearly for $T \\ge 10$ years, reverse-Weibull bends concave-downward toward its horizontal ceiling, and Fréchet curves convex-upward. The dashed charcoal line fits a moment-matched Gaussian to the exact mean and variance of the $\\xi = +0.25$ Fréchet model; by $T = 100$ years, the Gaussian bell curve underpredicts the true Fréchet return level by $5.79$ $^\\circ\\mathrm{C}$, giving $47.49$ $^\\circ\\mathrm{C}$ instead of $53.28$ $^\\circ\\mathrm{C}$.
 
 ## Case Study 2: Astana Steppe Cooling-Tower Summer Maxima and Winter Cold-Snap Design
 
@@ -303,25 +305,21 @@ assert -rl100_win_neg.level < -50.0"""
     ),
     md(
         """**How to Read Figure 9.2:**
-- **Panel (a) [Tier 2 — Synthetic 60-year continental summer maxima fit]:** The crimson curve shows the GEV maximum-likelihood return-level trajectory with $\\hat\\mu = 36.71$ $^\\circ\\mathrm{C}$, $\\hat\\sigma = 2.01$ $^\\circ\\mathrm{C}$, and $\\hat\\xi = -0.101$ passing through the 60 empirical Weibull plotting positions (black circles). At $T = 100$ years, the point estimate is $44.10$ $^\\circ\\mathrm{C}$, yet the shaded profile-likelihood 95 % band spanning $42.56$ to $48.15$ $^\\circ\\mathrm{C}$ is strongly asymmetric: its upper arm of $+4.04$ $^\\circ\\mathrm{C}$ is more than twice its lower arm of ${-1.55}$ $^\\circ\\mathrm{C}$ because the 60-year likelihood surface still permits slightly heavier upper-tail shapes $\\xi > 0$ than the symmetric dashed delta-method interval from $41.80$ to $46.41$ $^\\circ\\mathrm{C}$ recognizes.
-- **Panel (b) [Tier 2 — Negated winter minima cold-snap design curve]:** Fitting GEV to negated winter minima ${-T_{\\min}}$ yields $\\hat\\mu = 35.80$ $^\\circ\\mathrm{C}$, $\\hat\\sigma = 3.43$ $^\\circ\\mathrm{C}$, and $\\hat\\xi = -0.030$ (nearly Gumbel). Reversing sign back to Celsius shows a 50-year design minimum of ${-48.42}$ $^\\circ\\mathrm{C}$ and a 100-year design minimum of ${-50.52}$ $^\\circ\\mathrm{C}$ with asymmetric 95 % profile interval from ${-61.92}$ to ${-46.70}$ $^\\circ\\mathrm{C}$, crossing below a standard ${-50}$ $^\\circ\\mathrm{C}$ carbon-steel ductile-to-brittle transition limit (dotted crimson line) and justifying low-temperature alloy selection.
+- **Panel (a) — Synthetic 60-year continental summer maxima fit:** The crimson curve shows the GEV maximum-likelihood return-level trajectory with $\\hat\\mu = 36.71$ $^\\circ\\mathrm{C}$, $\\hat\\sigma = 2.01$ $^\\circ\\mathrm{C}$, and $\\hat\\xi = -0.101$ passing through the 60 empirical Weibull plotting positions (black circles). At $T = 100$ years, the point estimate is $44.10$ $^\\circ\\mathrm{C}$, yet the shaded profile-likelihood 95 % band spanning $42.56$ to $48.15$ $^\\circ\\mathrm{C}$ is strongly asymmetric: its upper arm of $+4.04$ $^\\circ\\mathrm{C}$ is more than twice its lower arm of ${-1.55}$ $^\\circ\\mathrm{C}$ because the 60-year likelihood surface still permits slightly heavier upper-tail shapes $\\xi > 0$ than the symmetric dashed delta-method interval from $41.80$ to $46.41$ $^\\circ\\mathrm{C}$ recognizes.
+- **Panel (b) — Negated winter minima cold-snap design curve:** Fitting GEV to negated winter minima ${-T_{\\min}}$ yields $\\hat\\mu = 35.80$ $^\\circ\\mathrm{C}$, $\\hat\\sigma = 3.43$ $^\\circ\\mathrm{C}$, and $\\hat\\xi = -0.030$ (nearly Gumbel). Reversing sign back to Celsius shows a 50-year design minimum of ${-48.42}$ $^\\circ\\mathrm{C}$ and a 100-year design minimum of ${-50.52}$ $^\\circ\\mathrm{C}$ with asymmetric 95 % profile interval from ${-61.92}$ to ${-46.70}$ $^\\circ\\mathrm{C}$, crossing below a standard ${-50}$ $^\\circ\\mathrm{C}$ carbon-steel ductile-to-brittle transition limit (dotted crimson line) and justifying low-temperature alloy selection.
 
 ## Conceptual Exploration and Self-Check Questions
 
 <details>
-<summary><strong>Self-Check Question 9.1 — Encounter Risk Over Facility Service Life</strong></summary>
+<summary><strong>Question 9.1:</strong> A process heat-rejection unit is sized for the 50-year summer return temperature $z_{50} = 43.19$ $^\\circ\\mathrm{C}$. If the chemical complex operates for 30 independent years under stationary climate conditions, what is the probability that ambient temperature exceeds $z_{50}$ in at least one summer?</summary>
 
-A process heat-rejection unit is sized for the 50-year summer return temperature $z_{50} = 43.19$ $^\\circ\\mathrm{C}$. If the chemical complex operates for 30 independent years under stationary climate conditions, what is the probability that ambient temperature exceeds $z_{50}$ in at least one summer?
-
-**Answer:** Each independent year has non-exceedance probability $1 - 1/50 = 0.98$. Over $L = 30$ years, the probability of *zero* exceedances is $0.98^{30} \\approx 0.5455$, so the probability of at least one exceedance is $1 - 0.98^{30} \\approx 0.4545$, or $45.5$ %. Designing for a 50-year return period leaves nearly a coin-flip chance of exceedance during a 30-year plant life; holding lifetime exceedance risk below $10$ % over 30 years requires a return period $T \\approx 1 / (1 - 0.90^{1/30}) \\approx 285$ years.
+Each independent year has non-exceedance probability $1 - 1/50 = 0.98$. Over $L = 30$ years, the probability of *zero* exceedances is $0.98^{30} \\approx 0.5455$, so the probability of at least one exceedance is $1 - 0.98^{30} \\approx 0.4545$, or $45.5$ %. Designing for a 50-year return period leaves nearly a coin-flip chance of exceedance during a 30-year plant life; holding lifetime exceedance risk below $10$ % over 30 years requires a return period $T \\approx 1 / (1 - 0.90^{1/30}) \\approx 285$ years.
 </details>
 
 <details>
-<summary><strong>Self-Check Question 9.2 — Why Profile Likelihood Outperforms Delta-Method CIs for Return Levels</strong></summary>
+<summary><strong>Question 9.2:</strong> Why is the 95 % profile-likelihood interval for $z_{100}$ skewed upward on maxima (and downward on winter minima) compared with the symmetric delta-method interval $z_{100} \\pm 1.96\\mathrm{SE}(z_{100})$?</summary>
 
-Why is the 95 % profile-likelihood interval for $z_{100}$ skewed upward on maxima (and downward on winter minima) compared with the symmetric delta-method interval $z_{100} \\pm 1.96\\mathrm{SE}(z_{100})$?
-
-**Answer:** The return level $z_T(\\mu, \\sigma, \\xi)$ is a convex, exponential function of $\\xi$ via $[\\exp(\\xi w_T) - 1]/\\xi$. A small positive perturbation $+\\Delta\\xi$ expands the 100-year quantile far more rapidly than an equal negative perturbation ${-\\Delta\\xi}$ compresses it. The delta method linearizes $z_T$ at $\\hat\\xi$, erasing that exponential asymmetry, whereas profiling the GEV log-likelihood directly over fixed $z_T$ values tracks the true nonlinear likelihood ridge.
+The return level $z_T(\\mu, \\sigma, \\xi)$ is a convex, exponential function of $\\xi$ via $[\\exp(\\xi w_T) - 1]/\\xi$. A small positive perturbation $+\\Delta\\xi$ expands the 100-year quantile far more rapidly than an equal negative perturbation ${-\\Delta\\xi}$ compresses it. The delta method linearizes $z_T$ at $\\hat\\xi$, erasing that exponential asymmetry, whereas profiling the GEV log-likelihood directly over fixed $z_T$ values tracks the true nonlinear likelihood ridge.
 </details>"""
     ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES["09_extreme_value_gev"], 1))),
@@ -342,9 +340,9 @@ CHAPTERS_09_16["10_peaks_over_threshold_gpd"] = [
         + "\n\n"
         + """# 10 · Peaks Over Threshold and Pitting-Corrosion Upscaling
 
-**Prerequisites:** Chapter 09 (GEV block maxima), Poisson processes, maximum likelihood | **Estimated Study Time:** 90 minutes
+**Prerequisites:** [Volume I Ch. 02 (Poisson & Exponential Models)](https://ktwyw.github.io/engstat/notebooks/distributions), Chapter 09 (GEV block maxima), maximum likelihood | **Estimated Study Time:** 90 minutes
 
-During a turnaround inspection of a sour-brine handling unit, ultrasonic scanning across 24 duplex stainless-steel corrosion coupons (`duplex_pitting_coupons`, each $100$ $\\mathrm{cm}^2$, totaling $A_0 = 0.24$ $\\mathrm{m}^2$ total) detects 343 localized corrosion pits deeper than the $70$ $\\mu\\mathrm{m}$ scanner resolution, with the deepest observed pit measuring $513.9$ $\\mu\\mathrm{m}$.
+During a turnaround inspection of a sour-brine handling unit, ultrasonic scanning across 24 duplex stainless-steel corrosion coupons (`duplex_pitting_coupons`, synthetic teaching dataset of 24 coupons covering $100$ $\\mathrm{cm}^2$ each, totaling $A_0 = 0.24$ $\\mathrm{m}^2$ total) detects 343 localized corrosion pits deeper than the $70$ $\\mu\\mathrm{m}$ scanner resolution, with the deepest observed pit measuring $513.9$ $\\mu\\mathrm{m}$.
 
 Two elementary mistakes routinely derail pipeline integrity assessments from coupon data. First, reducing all 343 pits to just 24 coupon-maximum values for a block-maxima GEV fit discards over $90$ % of the measured deep-tail exceedances on coupons that suffered multiple severe pits. Second, comparing the $513.9$ $\\mu\\mathrm{m}$ maximum coupon pit directly against a $1200$ $\\mu\\mathrm{m}$ pipe-wall corrosion allowance ignores **spatial area upscaling**: the actual brine-header pipeline exposes $A = 240$ $\\mathrm{m}^2$ of wetted steel — $M = 1000$ times the scanned coupon surface area, where roughly 136 000 deep pits nucleate simultaneously and the deepest single pit across the entire header governs through-wall perforation.
 
@@ -441,7 +439,8 @@ To go from raw coupon pit depths to full-header perforation probability in plain
 > - **Confusing conditional exceedance quantiles with spatial maximum quantiles:** `gpd.ppf(0.95)` gives the 95th percentile of *individual* pits above $u$, whereas `gpd.upscale_area(M)` gives quantiles of the *worst single pit* among $\\approx M n_u$ pits across the entire pipe."""
     ),
     code(
-        """pitting = datasets.load("duplex_pitting_coupons")
+        """# Load synthetic duplex stainless-steel pitting coupon scan [SYNTHETIC TEACHING DATASET]
+pitting = datasets.load("duplex_pitting_coupons")
 depths = pitting["depth_um"]
 u_sel = 110.0
 y_exc = depths[depths > u_sel] - u_sel
@@ -526,6 +525,7 @@ ax1.fill_between(mrl_res.thresholds, mrl_res.ci_low, mrl_res.ci_high, color=plot
 ax1.plot(mrl_res.thresholds, mrl_res.mean_excess, "o-", color=plotting.COLORS["cobalt"], ms=3.8, lw=1.5, label="Empirical MRL $e(u)$")
 ax1.plot(u_line, mrl_theory, "--", color=plotting.COLORS["crimson"], lw=1.6, label="GPD slope $\\\\hat\\\\xi/(1-\\\\hat\\\\xi)$")
 ax1.axvline(u_sel, color=plotting.COLORS["ink"], ls=":", lw=1.2, label="Chosen $u = 110$ $\\\\mu$m ($n_u=136$)")
+ax1.set_ylim(37.5, 96.0)
 ax1.set_xlabel("Candidate threshold $u$ ($\\\\mu$m)")
 ax1.set_ylabel("Mean excess depth $e(u)$ ($\\\\mu$m)")
 ax1.legend(loc="upper left")
@@ -541,8 +541,8 @@ plt.show()"""
     ),
     md(
         """**How to Read Figure 10.1:**
-- **Panel (a) [Tier 2 — Synthetic pitting-coupon MRL threshold diagnostic]:** Below $u = 105$ $\\mu\\mathrm{m}$, the empirical Mean Residual Life curve (cobalt circles) bends steeply upward as shallow metastable pits drop out of the sample. Above $u = 110$ $\\mu\\mathrm{m}$ (vertical dotted line, retaining $n_u = 136$ of the $343$ total pits), $e(u)$ tracks a gently rising straight line consistent with the theoretical GPD slope $\\hat\\xi / (1 - \\hat\\xi) = +0.080$ (dashed crimson line) well inside the shaded 95 % Student $t$ band, while thresholds above $165$ $\\mu\\mathrm{m}$ suffer rapid confidence-band widening as $n_u$ drops below $45$.
-- **Panel (b) [Tier 2 — Conditional exceedance tail survival on semi-log axes]:** Plotting $\\mathbb{P}(X > x \\mid X > 110)$ on logarithmic vertical axes reveals mild positive heavy-tail curvature with $\\hat\\xi = +0.0744$ and $\\hat\\sigma_u = 54.05$ $\\mu\\mathrm{m}$, tracking the empirical plotting positions all the way to the deepest $513.9$ $\\mu\\mathrm{m}$ coupon pit.
+- **Panel (a) — Synthetic pitting-coupon MRL threshold diagnostic:** Below $u = 105$ $\\mu\\mathrm{m}$, the empirical Mean Residual Life curve (cobalt circles) bends steeply upward as shallow metastable pits drop out of the sample. Above $u = 110$ $\\mu\\mathrm{m}$ (vertical dotted line, retaining $n_u = 136$ of the $343$ total pits), $e(u)$ tracks a gently rising straight line consistent with the theoretical GPD slope $\\hat\\xi / (1 - \\hat\\xi) = +0.080$ (dashed crimson line) well inside the shaded 95 % Student $t$ band, while thresholds above $165$ $\\mu\\mathrm{m}$ suffer rapid confidence-band widening as $n_u$ drops below $45$.
+- **Panel (b) — Conditional exceedance tail survival on semi-log axes:** Plotting $\\mathbb{P}(X > x \\mid X > 110)$ on logarithmic vertical axes reveals mild positive heavy-tail curvature with $\\hat\\xi = +0.0744$ and $\\hat\\sigma_u = 54.05$ $\\mu\\mathrm{m}$, tracking the empirical plotting positions all the way to the deepest $513.9$ $\\mu\\mathrm{m}$ coupon pit.
 
 ## Case Study 2: Spatial Upscaling from $0.24$ $\\mathrm{m}^2$ Coupons to a $240$ $\\mathrm{m}^2$ Sour-Brine Header
 
@@ -581,6 +581,7 @@ for (M_val, lbl), col in zip(area_scales, cols4):
     ax1.plot(z_grid, pdf_max * 1e3, color=col, lw=1.7, label=lbl)
 
 ax1.axvline(wall_allowance, color=plotting.COLORS["crimson"], ls="--", lw=1.3, label="Allowance ($1200$ $\\\\mu$m)")
+ax1.set_ylim(0.0, 5.4)
 ax1.set_xlabel("Maximum pit depth $M_{\\\\max}$ ($\\\\mu$m)")
 ax1.set_ylabel("Density ($10^{-3}$ $\\\\mu\\\\mathrm{m}^{-1}$)")
 ax1.legend(loc="upper right")
@@ -610,25 +611,21 @@ assert gpd_fit.upscale_area(1000.0, wall_thickness=wall_allowance).exceed_prob_w
     ),
     md(
         """**How to Read Figure 10.2:**
-- **Panel (a) [Tier 2 — Analytical Poisson–GPD extreme-pit density shifts across spatial scale]:** Each 10-fold increase in exposed surface area shifts the entire distribution of the deepest pit $M_{\\max}$ rightward and slightly widens its upper tail because $\\hat\\xi = +0.0744 > 0$. At $1\\times$ coupon area covering $0.24$ $\\mathrm{m}^2$ (indigo), the median deepest pit is $459.5$ $\\mu\\mathrm{m}$ — matching the observed $513.9$ $\\mu\\mathrm{m}$ maximum — and the chance of breaching the $1200$ $\\mu\\mathrm{m}$ allowance (dashed crimson line) is just $0.06$ %. By $1000\\times$ header area covering $240$ $\\mathrm{m}^2$ (carmine), nearly half of the probability mass sits to the right of $1200$ $\\mu\\mathrm{m}$, representing a $45.54$ % exceedance risk.
-- **Panel (b) [Tier 2 — Extreme-pit quantiles versus wetted pipeline area on log-area axes]:** Because $\\hat\\xi > 0$, both the median deepest pit (cobalt) and 95th-percentile deepest pit (crimson) curve upward faster than logarithmic Gumbel growth as wetted area spans $0.24$ to $480$ $\\mathrm{m}^2$. The 95th-percentile curve crosses the $1200$ $\\mu\\mathrm{m}$ corrosion allowance just below $24$ $\\mathrm{m}^2$ (at $100\\times$ area, where $Q_{95} = 1223.0$ $\\mu\\mathrm{m}$ holds) and reaches $1566.7$ $\\mu\\mathrm{m}$ at the $240$ $\\mathrm{m}^2$ header (vertical dotted line), proving that coupon maxima must never be compared unscaled against plant wall allowances.
+- **Panel (a) — Analytical Poisson–GPD extreme-pit density shifts across spatial scale:** Each 10-fold increase in exposed surface area shifts the entire distribution of the deepest pit $M_{\\max}$ rightward and slightly widens its upper tail because $\\hat\\xi = +0.0744 > 0$. At $1\\times$ coupon area covering $0.24$ $\\mathrm{m}^2$ (indigo), the median deepest pit is $459.5$ $\\mu\\mathrm{m}$ — matching the observed $513.9$ $\\mu\\mathrm{m}$ maximum — and the chance of breaching the $1200$ $\\mu\\mathrm{m}$ allowance (dashed crimson line) is just $0.06$ %. By $1000\\times$ header area covering $240$ $\\mathrm{m}^2$ (carmine), nearly half of the probability mass sits to the right of $1200$ $\\mu\\mathrm{m}$, representing a $45.54$ % exceedance risk.
+- **Panel (b) — Extreme-pit quantiles versus wetted pipeline area on log-area axes:** Because $\\hat\\xi > 0$, both the median deepest pit (cobalt) and 95th-percentile deepest pit (crimson) curve upward faster than logarithmic Gumbel growth as wetted area spans $0.24$ to $480$ $\\mathrm{m}^2$. The 95th-percentile curve crosses the $1200$ $\\mu\\mathrm{m}$ corrosion allowance just below $24$ $\\mathrm{m}^2$ (at $100\\times$ area, where $Q_{95} = 1223.0$ $\\mu\\mathrm{m}$ holds) and reaches $1566.7$ $\\mu\\mathrm{m}$ at the $240$ $\\mathrm{m}^2$ header (vertical dotted line), proving that coupon maxima must never be compared unscaled against plant wall allowances.
 
 ## Conceptual Exploration and Self-Check Questions
 
 <details>
-<summary><strong>Self-Check Question 10.1 — Physical Meaning of Negative, Zero, and Positive Shape in Pitting Corrosion</strong></summary>
+<summary><strong>Question 10.1:</strong> Electrochemical passivation sometimes causes pits to stifle once diffusion paths lengthen, producing $\\xi < 0$, whereas autocatalytic chloride acidification inside occluded pits can produce $\\xi \\ge 0$. How does the area-upscaling curve in Figure 10.2(b) behave as $M \\to \\infty$ in each regime?</summary>
 
-Electrochemical passivation sometimes causes pits to stifle once diffusion paths lengthen, producing $\\xi < 0$, whereas autocatalytic chloride acidification inside occluded pits can produce $\\xi \\ge 0$. How does the area-upscaling curve in Figure 10.2(b) behave as $M \\to \\infty$ in each regime?
-
-**Answer:** When $\\xi < 0$, pit depth has a hard physical ceiling $z_{\\max} = u - \\sigma_u / \\xi$, so $z_p(M)$ bends concave-downward and approaches $z_{\\max}$ asymptotically regardless of how large the pipeline is. When $\\xi = 0$ (exponential tail), $z_p(M) = u + \\sigma_u \\ln[M\\Lambda_0 / (-\\ln p)]$ grows strictly linearly with $\\ln M$, adding $\\sigma_u \\ln 10 \\approx 2.303\\sigma_u$ per decade of pipe area. When $\\xi > 0$, $z_p(M)$ grows algebraically as $M^{\\xi}$, curving convex-upward on semi-log area axes and making large-area headers substantially more vulnerable to perforation.
+When $\\xi < 0$, pit depth has a hard physical ceiling $z_{\\max} = u - \\sigma_u / \\xi$, so $z_p(M)$ bends concave-downward and approaches $z_{\\max}$ asymptotically regardless of how large the pipeline is. When $\\xi = 0$ (exponential tail), $z_p(M) = u + \\sigma_u \\ln[M\\Lambda_0 / (-\\ln p)]$ grows strictly linearly with $\\ln M$, adding $\\sigma_u \\ln 10 \\approx 2.303\\sigma_u$ per decade of pipe area. When $\\xi > 0$, $z_p(M)$ grows algebraically as $M^{\\xi}$, curving convex-upward on semi-log area axes and making large-area headers substantially more vulnerable to perforation.
 </details>
 
 <details>
-<summary><strong>Self-Check Question 10.2 — Why Modified Scale Remains Constant Above a Valid Threshold</strong></summary>
+<summary><strong>Question 10.2:</strong> If $u_0 = 110$ $\\mu\\mathrm{m}$ yields $\\hat\\sigma_{110} = 54.05$ $\\mu\\mathrm{m}$ and $\\hat\\xi = +0.0744$, what GPD scale $\\sigma_{150}$ should we expect if we raise the cutoff to $u = 150$ $\\mu\\mathrm{m}$, and why do analysts plot $\\hat\\sigma^{\\ast} = \\hat\\sigma_u - \\hat\\xi u$ instead of $\\hat\\sigma_u$?</summary>
 
-If $u_0 = 110$ $\\mu\\mathrm{m}$ yields $\\hat\\sigma_{110} = 54.05$ $\\mu\\mathrm{m}$ and $\\hat\\xi = +0.0744$, what GPD scale $\\sigma_{150}$ should we expect if we raise the cutoff to $u = 150$ $\\mu\\mathrm{m}$, and why do analysts plot $\\hat\\sigma^{\\ast} = \\hat\\sigma_u - \\hat\\xi u$ instead of $\\hat\\sigma_u$?
-
-**Answer:** By GPD threshold stability, $\\sigma_u = \\sigma_{u_0} + \\xi(u - u_0) \\approx 54.05 + 0.0744 \\times (150 - 110) = 57.03$ $\\mu\\mathrm{m}$. Because $\\sigma_u$ drifts linearly with $u$ whenever $\\xi \\ne 0$, inspecting $\\hat\\sigma_u$ directly makes it hard to spot where asymptotic stability begins; subtracting $\\hat\\xi u$ produces $\\hat\\sigma^{\\ast} = \\hat\\sigma_u - \\hat\\xi u \\approx 45.87$ $\\mu\\mathrm{m}$, which stays flat across all valid thresholds $u \\ge u_0$.
+By GPD threshold stability, $\\sigma_u = \\sigma_{u_0} + \\xi(u - u_0) \\approx 54.05 + 0.0744 \\times (150 - 110) = 57.03$ $\\mu\\mathrm{m}$. Because $\\sigma_u$ drifts linearly with $u$ whenever $\\xi \\ne 0$, inspecting $\\hat\\sigma_u$ directly makes it hard to spot where asymptotic stability begins; subtracting $\\hat\\xi u$ produces $\\hat\\sigma^{\\ast} = \\hat\\sigma_u - \\hat\\xi u \\approx 45.87$ $\\mu\\mathrm{m}$, which stays flat across all valid thresholds $u \\ge u_0$.
 </details>"""
     ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES["10_peaks_over_threshold_gpd"], 1))),
@@ -649,7 +646,7 @@ CHAPTERS_09_16["11_structural_reliability_form"] = [
         + "\n\n"
         + """# 11 · Structural Limit States: FORM, SORM, and Importance Sampling
 
-**Prerequisites:** Multivariate normal distributions, Cholesky factorization, nonlinear optimization | **Estimated Study Time:** 95 minutes
+**Prerequisites:** [Volume I Ch. 02 (Lognormal & Weibull Distributions)](https://ktwyw.github.io/engstat/notebooks/distributions), [Volume I Ch. 14 (GUM Uncertainty Propagation & Monte Carlo)](https://ktwyw.github.io/engstat/notebooks/measurement-uncertainty), Cholesky factorization, nonlinear optimization | **Estimated Study Time:** 95 minutes
 
 Standard ISO/GUM first-order propagation of error linearizes a performance equation around the nominal mean $\\boldsymbol{\\mu}\\mathstrut_X$ and reports a central $\\pm 2\\sigma$ uncertainty bar. For a high-pressure chemical separator or composite hydrogen storage vessel, knowing that nominal hoop stress sits $3.5$ standard deviations below nominal yield strength does *not* tell us whether burst probability $P_f = \\mathbb{P}[g(\\mathbf{X}) \\le 0]$ is $2.3 \\times 10^{-4}$ under a Gaussian assumption or $5 \\times 10^{-3}$ — an unsafe twenty-fold jump.
 
@@ -870,8 +867,8 @@ plt.show()"""
     ),
     md(
         """**How to Read Figure 11.1:**
-- **Panel (a) [Tier 1 — Exact 2D standard-normal limit-state contour vs FORM/SORM approximations]:** The solid crimson curve is the exact mapped limit state $G(u_1, u_2) = 0$ separating the white safe domain from the peach failure domain where $G \\le 0$ holds. The black ray from the origin touches $G = 0$ orthogonally at the Most Probable Failure Point $\\mathbf{u}^{\\ast} = (-1.19, +2.90)$ where the $\\beta_{\\mathrm{HL}} = 3.13$ iso-density circle (cobalt dash-dot) is tangent to $G = 0$. Notice how the true crimson failure boundary curves *away* from the origin relative to the flat dashed cobalt FORM tangent plane with positive curvature $\\kappa_1 = +0.092$, so FORM overstates failure probability at $8.64 \\times 10^{-4}$, whereas the dotted plum SORM quadric hugs the curved boundary and lowers $P_f$ to $7.61 \\times 10^{-4}$, closely tracking unbiased Importance Sampling at $7.33 \\times 10^{-4}$.
-- **Panel (b) [Tier 1 — Design-point Importance Sampling targeting]:** Whereas crude Monte Carlo centered at the nominal origin $+$ wastes $> 99.9$ % of draws in the safe white interior, shifting the Gaussian proposal center to $\\mathbf{u}^{\\ast}$ places roughly half of all draws (crimson squares) directly inside the highest-density region of the failure domain, achieving a $2.2$ % coefficient of variation in $8000$ evaluations.
+- **Panel (a) — Exact 2D standard-normal limit-state contour vs FORM/SORM approximations:** The solid crimson curve is the exact mapped limit state $G(u_1, u_2) = 0$ separating the white safe domain from the peach failure domain where $G \\le 0$ holds. The black ray from the origin touches $G = 0$ orthogonally at the Most Probable Failure Point $\\mathbf{u}^{\\ast} = (-1.19, +2.90)$ where the $\\beta_{\\mathrm{HL}} = 3.13$ iso-density circle (cobalt dash-dot) is tangent to $G = 0$. Notice how the true crimson failure boundary curves *away* from the origin relative to the flat dashed cobalt FORM tangent plane with positive curvature $\\kappa_1 = +0.092$, so FORM overstates failure probability at $8.64 \\times 10^{-4}$, whereas the dotted plum SORM quadric hugs the curved boundary and lowers $P_f$ to $7.61 \\times 10^{-4}$, closely tracking unbiased Importance Sampling at $7.33 \\times 10^{-4}$.
+- **Panel (b) — Design-point Importance Sampling targeting:** Whereas crude Monte Carlo centered at the nominal origin $+$ wastes $> 99.9$ % of draws in the safe white interior, shifting the Gaussian proposal center to $\\mathbf{u}^{\\ast}$ places roughly half of all draws (crimson squares) directly inside the highest-density region of the failure domain, achieving a $2.2$ % coefficient of variation in $8000$ evaluations.
 
 ## Case Study 2: Four-Variable Thin-Walled Pressure Vessel Reliability and Variance Reduction
 
@@ -952,25 +949,21 @@ assert pv_form_corr.pf_form > 2.5 * pv_form.pf_form"""
     ),
     md(
         """**How to Read Figure 11.2:**
-- **Panel (a) [Tier 1 — Analytical FORM directional importance decomposition]:** Even though nominal surge pressure of $9.2$ MPa has a modest $16.8$ % coefficient of variation, its right-skewed Gumbel extreme-value tail dominates vessel burst risk, accounting for $100\\alpha_P^2 = 84.4$ % of the design-point distance (at $u_P^{\\ast} = +3.18$, corresponding to a $17.21$ MPa surge), compared with $12.7$ % from lognormal alloy yield strength (at $u_Y^{\\ast} = -1.23$, or $301.5$ MPa), $2.8$ % from wall thickness, and $0.1$ % from vessel radius. Engineering effort should therefore target surge-relief valve sizing rather than tighter radius tolerances.
-- **Panel (b) [Tier 1 — Monte Carlo variance-reduction verification]:** At true burst probability $P_f \\approx 2.8 \\times 10^{-4}$, crude Monte Carlo (dashed coral curve) hits zero failures for the first several thousand draws and only encounters 2 discrete failures in $8000$ evaluations, oscillating wildly. Design-point Importance Sampling (solid cobalt curve) locks onto the dotted black SORM reference line at $2.78 \\times 10^{-4}$ within the first $300$ evaluations and reaches a $2.8$ % relative standard error by $N = 8000$ — equivalent to $> 4 \\times 10^6$ crude Monte Carlo runs.
+- **Panel (a) — Analytical FORM directional importance decomposition:** Even though nominal surge pressure of $9.2$ MPa has a modest $16.8$ % coefficient of variation, its right-skewed Gumbel extreme-value tail dominates vessel burst risk, accounting for $100\\alpha_P^2 = 84.4$ % of the design-point distance (at $u_P^{\\ast} = +3.18$, corresponding to a $17.21$ MPa surge), compared with $12.7$ % from lognormal alloy yield strength (at $u_Y^{\\ast} = -1.23$, or $301.5$ MPa), $2.8$ % from wall thickness, and $0.1$ % from vessel radius. Engineering effort should therefore target surge-relief valve sizing rather than tighter radius tolerances.
+- **Panel (b) — Monte Carlo variance-reduction verification:** At true burst probability $P_f \\approx 2.8 \\times 10^{-4}$, crude Monte Carlo (dashed coral curve) hits zero failures for the first several thousand draws and only encounters 2 discrete failures in $8000$ evaluations, oscillating wildly. Design-point Importance Sampling (solid cobalt curve) locks onto the dotted black SORM reference line at $2.78 \\times 10^{-4}$ within the first $300$ evaluations and reaches a $2.8$ % relative standard error by $N = 8000$ — equivalent to $> 4 \\times 10^6$ crude Monte Carlo runs.
 
 ## Conceptual Exploration and Self-Check Questions
 
 <details>
-<summary><strong>Self-Check Question 11.1 — Why Mean-Value Safety Margins Fail Algebraic Invariance</strong></summary>
+<summary><strong>Question 11.1:</strong> Suppose two engineers analyze the exact same burst boundary using physical variables $R$ (strength) and $S$ (stress). Engineer A writes $g_1(R, S) = R - S$, while Engineer B writes $g_2(R, S) = \\ln(R / S)$. Do first-order mean-value indices $\\mu_{g} / \\sigma_{g}$ linearized at $(\\mu_R, \\mu_S)$ agree, and why do their Hasofer–Lind indices $\\beta_{\\mathrm{HL}}$ agree identically?</summary>
 
-Suppose two engineers analyze the exact same burst boundary using physical variables $R$ (strength) and $S$ (stress). Engineer A writes $g_1(R, S) = R - S$, while Engineer B writes $g_2(R, S) = \\ln(R / S)$. Do first-order mean-value indices $\\mu_{g} / \\sigma_{g}$ linearized at $(\\mu_R, \\mu_S)$ agree, and why do their Hasofer–Lind indices $\\beta_{\\mathrm{HL}}$ agree identically?
-
-**Answer:** Mean-value indices $\\mu_{g_1}/\\sigma_{g_1}$ and $\\mu_{g_2}/\\sigma_{g_2}$ disagree because Taylor-expanding a nonlinear transformation $\\ln(R/S)$ at the nominal mean $(\\mu_R, \\mu_S)$ changes the ratio of value to gradient away from the zero set. By contrast, $g_1(R, S) = 0$ and $g_2(R, S) = 0$ define the *exact same zero-level point set* in physical space and therefore map to the *exact same surface* $G(\\mathbf{u}) = 0$ in standard normal space. Since $\\beta_{\\mathrm{HL}} = \\min\\{\\lVert \\mathbf{u} \\rVert : G(\\mathbf{u}) = 0\\}$ depends only on the geometric surface $G(\\mathbf{u}) = 0$, both engineers obtain the identical design point $\\mathbf{u}^{\\ast}$ and identical $\\beta_{\\mathrm{HL}}$.
+Mean-value indices $\\mu_{g_1}/\\sigma_{g_1}$ and $\\mu_{g_2}/\\sigma_{g_2}$ disagree because Taylor-expanding a nonlinear transformation $\\ln(R/S)$ at the nominal mean $(\\mu_R, \\mu_S)$ changes the ratio of value to gradient away from the zero set. By contrast, $g_1(R, S) = 0$ and $g_2(R, S) = 0$ define the *exact same zero-level point set* in physical space and therefore map to the *exact same surface* $G(\\mathbf{u}) = 0$ in standard normal space. Since $\\beta_{\\mathrm{HL}} = \\min\\{\\lVert \\mathbf{u} \\rVert : G(\\mathbf{u}) = 0\\}$ depends only on the geometric surface $G(\\mathbf{u}) = 0$, both engineers obtain the identical design point $\\mathbf{u}^{\\ast}$ and identical $\\beta_{\\mathrm{HL}}$.
 </details>
 
 <details>
-<summary><strong>Self-Check Question 11.2 — Interpreting Coupled Thermal-Surge Correlation</strong></summary>
+<summary><strong>Question 11.2:</strong> In Case Study 2, introducing Pearson correlation $\\rho_{Y,P} = -0.45$ between alloy yield strength $Y$ and surge pressure $P$ (representing an exothermic runaway where high temperature simultaneously raises pressure and softens the alloy) dropped $\\beta_{\\mathrm{HL}}$ from $3.458$ to $3.023$ and more than quadrupled $P_f$ from $2.73 \\times 10^{-4}$ to $1.25 \\times 10^{-3}$. Why does negative correlation between resistance and load shrink $\\beta_{\\mathrm{HL}}$?</summary>
 
-In Case Study 2, introducing Pearson correlation $\\rho_{Y,P} = -0.45$ between alloy yield strength $Y$ and surge pressure $P$ (representing an exothermic runaway where high temperature simultaneously raises pressure and softens the alloy) dropped $\\beta_{\\mathrm{HL}}$ from $3.458$ to $3.023$ and more than quadrupled $P_f$ from $2.73 \\times 10^{-4}$ to $1.25 \\times 10^{-3}$. Why does negative correlation between resistance and load shrink $\\beta_{\\mathrm{HL}}$?
-
-**Answer:** In uncorrelated coordinates, reaching failure requires an unlikely coincidence of low independent yield $Z_Y < 0$ and high independent surge $Z_P > 0$. Under $\\rho_{Y,P} = -0.45$, the Nataf Cholesky factor $\\mathbf{L}$ couples positive surge excursions $+U_2$ directly with negative yield excursions in $Z_Y$, pulling the mapped failure boundary $G(\\mathbf{u}) = 0$ closer to the origin along the joint failure quadrant.
+In uncorrelated coordinates, reaching failure requires an unlikely coincidence of low independent yield $Z_Y < 0$ and high independent surge $Z_P > 0$. Under $\\rho_{Y,P} = -0.45$, the Nataf Cholesky factor $\\mathbf{L}$ couples positive surge excursions $+U_2$ directly with negative yield excursions in $Z_Y$, pulling the mapped failure boundary $G(\\mathbf{u}) = 0$ closer to the origin along the joint failure quadrant.
 </details>"""
     ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES["11_structural_reliability_form"], 1))),
@@ -981,7 +974,8 @@ In Case Study 2, introducing Pearson correlation $\\rho_{Y,P} = -0.45$ between a
 2. **Rackwitz, R., & Fiessler, B.** (1978). Structural reliability under combined random load sequences. *Computers & Structures*, **9**(5), 489–494. https://doi.org/10.1016/0045-7949(78)90046-9
 3. **Breitung, K.** (1984). Asymptotic approximations for multinormal integrals. *Journal of Engineering Mechanics*, **110**(3), 357–366. https://doi.org/10.1061/(ASCE)0733-9399(1984)110:3(357)
 4. **Liu, P.-L., & Der Kiureghian, A.** (1986). Multivariate distribution models with prescribed marginals and covariances. *Probabilistic Engineering Mechanics*, **1**(2), 105–112. https://doi.org/10.1016/0266-8920(86)90033-0
-5. **Melchers, R. E., & Beck, A. T.** (2018). *Structural Reliability Analysis and Prediction* (3rd ed.). Wiley. https://doi.org/10.1002/9781119266105"""
+5. **Melchers, R. E., & Beck, A. T.** (2018). *Structural Reliability Analysis and Prediction* (3rd ed.). Wiley. https://doi.org/10.1002/9781119266105
+6. **Zhang, Y., & Der Kiureghian, A.** (1995). Two improved algorithms for reliability analysis. In R. Rackwitz, G. Augusti, & A. Borri (Eds.), *Reliability and Optimization of Structural Systems* (pp. 297–304). Chapman & Hall. https://doi.org/10.1007/978-0-387-34866-7_32"""
     ),
 ]
 
@@ -994,7 +988,7 @@ CHAPTERS_09_16["12_fdr_and_conformal_prediction"] = [
         + "\n\n"
         + """# 12 · False Discovery Control and Conformal Prediction Intervals
 
-**Prerequisites:** Hypothesis testing, linear least squares, order statistics | **Estimated Study Time:** 85 minutes
+**Prerequisites:** [Volume I Ch. 05 (Hypothesis Testing & Multiple Comparisons)](https://ktwyw.github.io/engstat/notebooks/hypothesis-tests), [Volume I Ch. 07 (Linear Least Squares & Prediction Bands)](https://ktwyw.github.io/engstat/notebooks/linear-regression), order statistics | **Estimated Study Time:** 85 minutes
 
 High-throughput materials and chemical-engineering workflows break two pillars of single-variable Gaussian inference at once. First, suppose an electrocatalysis or polymer-formulation campaign screens $m = 300$ candidate descriptors (ligand electronic features, calcination schedules, comonomer ratios) for conversion improvement. Testing each candidate separately at $p < 0.05$ produces roughly $0.05 \\times 270 \\approx 13.5$ false leads even when $270$ descriptors are pure noise — wasting months of pilot-reactor validation — while a classical Bonferroni cutoff $\\alpha / 300 = 1.67 \\times 10^{-4}$ guards against a *single* false alarm at the cost of throwing away over half of the real catalytic hits.
 
@@ -1195,8 +1189,8 @@ assert int(np.sum(fdr_pkg.rejected & is_active)) > 2 * int(np.sum(rej_bonf & is_
     ),
     md(
         """**How to Read Figure 12.1:**
-- **Panel (a) [Tier 2 — Synthetic 300-descriptor high-throughput screening step-up geometry]:** Ordering the smallest $55$ $p$ values on a logarithmic vertical scale reveals why step-up FDR adapts automatically to signal density. The flat dotted coral threshold at $p = 0.05$ sweeps in a cloud of gray null descriptors at ranks $20$ through $40$. The dashed plum Bonferroni line at $1.67 \\times 10^{-4}$ stops after rank $7$, discarding more than three-quarters of the crimson active-catalyst diamonds. The sloped solid cobalt Benjamini–Hochberg line $(k / 300)\\alpha$ rises proportionally with discovery rank $k$, crossing below the ordered $p$ values right where the crimson active cluster ends and the gray null cloud begins.
-- **Panel (b) [Tier 2 — Discovery yield versus false-lead audit]:** Unadjusted $p \\le 0.05$ flags $13$ false leads alongside $27$ true hits (a 32.5 % false-discovery proportion), Bonferroni flags $0$ false leads but recovers only $7$ of the $30$ true catalysts, whereas BH and Storey adaptive FDR recover $18$ and $19$ true hits — more than double Bonferroni's yield — with just $1$ false lead (giving 5.0 to 5.3 % realized FDP, matching target $\\alpha = 0.05$ closely).
+- **Panel (a) — Synthetic 300-descriptor high-throughput screening step-up geometry:** Ordering the smallest $55$ $p$ values on a logarithmic vertical scale reveals why step-up FDR adapts automatically to signal density. The flat dotted coral threshold at $p = 0.05$ sweeps in a cloud of gray null descriptors at ranks $20$ through $40$. The dashed plum Bonferroni line at $1.67 \\times 10^{-4}$ stops after rank $7$, discarding more than three-quarters of the crimson active-catalyst diamonds. The sloped solid cobalt Benjamini–Hochberg line $(k / 300)\\alpha$ rises proportionally with discovery rank $k$, crossing below the ordered $p$ values right where the crimson active cluster ends and the gray null cloud begins.
+- **Panel (b) — Discovery yield versus false-lead audit:** Unadjusted $p \\le 0.05$ flags $13$ false leads alongside $27$ true hits (a 32.5 % false-discovery proportion), Bonferroni flags $0$ false leads but recovers only $7$ of the $30$ true catalysts, whereas BH and Storey adaptive FDR recover $18$ and $19$ true hits — more than double Bonferroni's yield — with just $1$ false lead (giving 5.0 to 5.3 % realized FDP, matching target $\\alpha = 0.05$ closely).
 
 ## Case Study 2: Locally Scaled Conformal Prediction Bands for Heteroscedastic Melt Rheology
 
@@ -1287,25 +1281,21 @@ assert (cov_local_bins.max() - cov_local_bins.min()) < 0.5 * (cov_const_bins.max
     ),
     md(
         """**How to Read Figure 12.2:**
-- **Panel (a) [Tier 2 — Heteroscedastic heavy-tailed melt-rheology prediction bands]:** Both methods achieve $\\approx 92$ % *overall* marginal coverage across $1500$ independent Student $t_4$ test runs without assuming Gaussian residuals. However, the constant-width band (dashed crimson lines) is wastefully wide at low shear rates where $\\dot\\gamma < 1$ $\\mathrm{s}^{-1}$ holds and dangerously narrow at high shear rates where $\\dot\\gamma > 50$ $\\mathrm{s}^{-1}$ holds. The locally studentized conformal band (shaded ice envelope) narrows tightly where low-shear measurements are quiet and flares smoothly as high-shear slip scatter grows.
-- **Panel (b) [Tier 2 — Conditional coverage audit across five shear-rate decades]:** Marginal coverage alone can mask local under-coverage: constant-width conformal over-covers at $98.7$ % in the quiet low-shear bin while dropping to $82.7$ % in the noisy high-shear bin. Normalizing nonconformity scores by the training-fitted spread predictor $\\hat s(\\dot\\gamma)$ holds conditional coverage tightly between $88.4$ % and $95.8$ % around the $90$ % target line across all five shear-rate regimes.
+- **Panel (a) — Heteroscedastic heavy-tailed melt-rheology prediction bands:** Both methods achieve $\\approx 92$ % *overall* marginal coverage across $1500$ independent Student $t_4$ test runs without assuming Gaussian residuals. However, the constant-width band (dashed crimson lines) is wastefully wide at low shear rates where $\\dot\\gamma < 1$ $\\mathrm{s}^{-1}$ holds and dangerously narrow at high shear rates where $\\dot\\gamma > 50$ $\\mathrm{s}^{-1}$ holds. The locally studentized conformal band (shaded ice envelope) narrows tightly where low-shear measurements are quiet and flares smoothly as high-shear slip scatter grows.
+- **Panel (b) — Conditional coverage audit across five shear-rate decades:** Marginal coverage alone can mask local under-coverage: constant-width conformal over-covers at $98.7$ % in the quiet low-shear bin while dropping to $82.7$ % in the noisy high-shear bin. Normalizing nonconformity scores by the training-fitted spread predictor $\\hat s(\\dot\\gamma)$ holds conditional coverage tightly between $88.4$ % and $95.8$ % around the $90$ % target line across all five shear-rate regimes.
 
 ## Conceptual Exploration and Self-Check Questions
 
 <details>
-<summary><strong>Self-Check Question 12.1 — When Exchangeability Breaks in Process Streams</strong></summary>
+<summary><strong>Question 12.1:</strong> Split conformal prediction guarantees $\\mathbb{P}(Y_{\\mathrm{new}} \\in \\hat C_{1-\\alpha}(X_{\\mathrm{new}})) \\ge 1 - \\alpha$ without any assumption on the model $\\hat\\mu(x)$ or noise distribution, relying solely on exchangeability of calibration and test pairs. Give a concrete chemical-plant scenario where exchangeability fails and explain the consequence.</summary>
 
-Split conformal prediction guarantees $\\mathbb{P}(Y_{\\mathrm{new}} \\in \\hat C_{1-\\alpha}(X_{\\mathrm{new}})) \\ge 1 - \\alpha$ without any assumption on the model $\\hat\\mu(x)$ or noise distribution, relying solely on **exchangeability** of calibration and test pairs. Give a concrete chemical-plant scenario where exchangeability fails and explain the consequence.
-
-**Answer:** If calibration data are collected during fresh-catalyst operation in January and test predictions are made after six months of catalyst coking or feedstock drift in July (covariate shift or temporal non-stationarity), $(X_{\\mathrm{new}}, Y_{\\mathrm{new}})$ is no longer exchangeable with the January calibration set. Calibration residuals then understate July prediction errors, causing empirical coverage to drop below $1 - \\alpha$ unless calibration scores are updated with a rolling online window or weighted by likelihood ratios.
+If calibration data are collected during fresh-catalyst operation in January and test predictions are made after six months of catalyst coking or feedstock drift in July (covariate shift or temporal non-stationarity), $(X_{\\mathrm{new}}, Y_{\\mathrm{new}})$ is no longer exchangeable with the January calibration set. Calibration residuals then understate July prediction errors, causing empirical coverage to drop below $1 - \\alpha$ unless calibration scores are updated with a rolling online window or weighted by likelihood ratios.
 </details>
 
 <details>
-<summary><strong>Self-Check Question 12.2 — Why Naive Leave-One-Out Jackknife Can Fail Without the Plus Correction</strong></summary>
+<summary><strong>Question 12.2:</strong> Why does Barber et al.'s (2021) Jackknife+ center each candidate bound at its own leave-one-out prediction $\\hat\\mu_{-i}(x_{\\mathrm{new}}) \\pm R_i^{\\mathrm{LOO}}$ rather than centering around the full-sample fit $\\hat\\mu(x_{\\mathrm{new}}) \\pm \\hat q(R^{\\mathrm{LOO}})$?</summary>
 
-Why does Barber et al.'s (2021) Jackknife+ center each candidate bound at its own leave-one-out prediction $\\hat\\mu_{-i}(x_{\\mathrm{new}}) \\pm R_i^{\\mathrm{LOO}}$ rather than centering around the full-sample fit $\\hat\\mu(x_{\\mathrm{new}}) \\pm \\hat q(R^{\\mathrm{LOO}})$?
-
-**Answer:** When sample size $n$ is close to parameter count $p$ (or near an unstable interpolation threshold), the full-sample fit $\\hat\\mu(x_{\\mathrm{new}})$ can shift noticeably when a single training point $i$ is added or removed, breaking symmetry between in-sample and test-point perturbations and allowing ordinary Jackknife coverage to collapse toward $0$. Pairing each LOO residual $R_i^{\\mathrm{LOO}}$ directly with its own LOO predictor $\\hat\\mu_{-i}(x_{\\mathrm{new}})$ restores pairwise exchangeability between training point $i$ and the new test point.
+When sample size $n$ is close to parameter count $p$ (or near an unstable interpolation threshold), the full-sample fit $\\hat\\mu(x_{\\mathrm{new}})$ can shift noticeably when a single training point $i$ is added or removed, breaking symmetry between in-sample and test-point perturbations and allowing ordinary Jackknife coverage to collapse toward $0$. Pairing each LOO residual $R_i^{\\mathrm{LOO}}$ directly with its own LOO predictor $\\hat\\mu_{-i}(x_{\\mathrm{new}})$ restores pairwise exchangeability between training point $i$ and the new test point.
 </details>"""
     ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES["12_fdr_and_conformal_prediction"], 1))),
@@ -1330,7 +1320,7 @@ CHAPTERS_09_16["13_bayesian_reliability"] = [
         + "\n\n"
         + """# 13 · Bayesian Inference and Zero-Failure Qualification
 
-**Prerequisites:** Bayes' rule, Weibull survival functions, numerical quadrature | **Estimated Study Time:** 90 minutes
+**Prerequisites:** [Volume I Ch. 03 (Confidence & Tolerance Bounds)](https://ktwyw.github.io/engstat/notebooks/confidence-and-tolerance-intervals), [Volume I Ch. 13 (Right-Censored Weibull Reliability)](https://ktwyw.github.io/engstat/notebooks/reliability), Bayes' rule, numerical quadrature | **Estimated Study Time:** 90 minutes
 
 Suppose a hydrogen-station equipment team redesigns a 700-bar regulator valve or PEM electrolyzer membrane seal to achieve a target service life of $t_{\\mathrm{target}} = 2000$ hours with at least $90$ % reliability (meaning $B_{10} \\ge 2000$ h). Because each prototype test rig costs tens of thousands of dollars, engineering management allocates only $n = 6$ valves, runs all 6 rigs for $2400$ hours, and observes **zero failures**.
 
@@ -1522,8 +1512,8 @@ assert bayes.weibayes_zero_failure(18, 2000.0, beta=2.8).required_test_time < 24
     ),
     md(
         """**How to Read Figure 13.1:**
-- **Panel (a) [Tier 1 — Exact Weibayes zero-failure demonstration curves]:** Under pure memoryless exponential shocks where $\\beta = 1.0$ (indigo), demonstrating $R(2000\\text{ h}) \\ge 0.90$ at $95$ % confidence with $n = 6$ valves would require $9475$ hours (more than one full year) of continuous rig time. When verified elastomer wear-out physics establishes $\\beta = 2.8$ (coral), required zero-failure duration drops to $3486$ hours for $n = 6$ units, and crosses below the $2400$ hour test-stand window (dashed black line) once $n \\ge 18$ units survive without failure.
-- **Panel (b) [Tier 1 — Exact HPD versus equal-tail credible intervals on a right-skewed Jeffreys posterior]:** Observing $1$ defect in $14$ prototypes under Jeffreys' $\\mathrm{Beta}(0.5, 0.5)$ prior yields $\\mathrm{Beta}(1.5, 14.5)$. Because the density is strongly right-skewed, the minimum-width 95 % HPD region (shaded ice band from $0.02$ % to $24.8$ %, where the horizontal dotted line marks $f(\\theta_{\\mathrm{lo}}) = f(\\theta_{\\mathrm{hi}})$ equality) is noticeably shorter and tighter on the upper risk bound than the symmetric-tail interval (dashed crimson lines from $0.78$ % to $28.8$ %).
+- **Panel (a) — Exact Weibayes zero-failure demonstration curves:** Under pure memoryless exponential shocks where $\\beta = 1.0$ (indigo), demonstrating $R(2000\\text{ h}) \\ge 0.90$ at $95$ % confidence with $n = 6$ valves would require $9475$ hours (more than one full year) of continuous rig time. When verified elastomer wear-out physics establishes $\\beta = 2.8$ (coral), required zero-failure duration drops to $3486$ hours for $n = 6$ units, and crosses below the $2400$ hour test-stand window (dashed black line) once $n \\ge 18$ units survive without failure.
+- **Panel (b) — Exact HPD versus equal-tail credible intervals on a right-skewed Jeffreys posterior:** Observing $1$ defect in $14$ prototypes under Jeffreys' $\\mathrm{Beta}(0.5, 0.5)$ prior yields $\\mathrm{Beta}(1.5, 14.5)$. Because the density is strongly right-skewed, the minimum-width 95 % HPD region (shaded ice band from $0.02$ % to $24.8$ %, where the horizontal dotted line marks $f(\\theta_{\\mathrm{lo}}) = f(\\theta_{\\mathrm{hi}})$ equality) is noticeably shorter and tighter on the upper risk bound than the symmetric-tail interval (dashed crimson lines from $0.78$ % to $28.8$ %).
 
 ## Case Study 2: Joint 2D Posterior Contours and Prior-Sensitivity Audit on Zero-Failure Valve Data
 
@@ -1586,11 +1576,11 @@ ax2.plot(sd_sweep, np.array(b10_lo_0) / 1000.0, "s--", color=plotting.COLORS["ce
 ax2.plot(sd_sweep, np.array(b10_med_1) / 1000.0, "o-", color=plotting.COLORS["crimson"], lw=1.7, label="1-fail median $B_{10}$")
 ax2.plot(sd_sweep, np.array(b10_lo_1) / 1000.0, "s--", color=plotting.COLORS["coral"], lw=1.5, label="1-fail 2.5 % lower $B_{10}$")
 ax2.axhline(2.0, color=plotting.COLORS["ink"], ls=":", lw=1.2, label="Target $B_{10} = 2000$ h")
-ax2.set_ylim(0.8, 6.2)
+ax2.set_ylim(0.8, 6.5)
 ax2.set_xlabel("Prior shape uncertainty $\\\\mathrm{SD}(\\\\beta)$ (-)")
 ax2.set_ylabel("Posterior $B_{10}$ life ($10^3$ h)")
 ax2.legend(loc="upper right")
-plotting.panel_label(ax2, "(b)", "Prior sensitivity of B10")
+plotting.panel_label(ax2, "(b)", "Prior sensitivity of $B_{10}$")
 plt.show()
 
 assert post_0fail.b10_median > post_1fail.b10_median
@@ -1598,25 +1588,21 @@ assert b10_lo_0[-1] < b10_lo_0[0]"""
     ),
     md(
         """**How to Read Figure 13.2:**
-- **Panel (a) [Tier 1 — Deterministic 2D quadrature Weibull posterior contours]:** With $0$ failures across $6 \\times 2400$ h (shaded blue and solid cobalt $15$ % and $50$ % peak-density contours), the likelihood truncates small values of $\\eta < 2500$ h sharply on the left — where at least one failure would almost certainly have occurred — while leaning on the prior on the right with $\\eta_{\\mathrm{med}} = 10.16 \\times 10^3$ h and $B_{10,\\mathrm{med}} = 4.51 \\times 10^3$ h. Observing even a single failure at $2250$ h (dashed crimson contours) immediately pins the upper scale tail inward to $\\eta_{\\mathrm{med}} = 5.47 \\times 10^3$ h and $B_{10,\\mathrm{med}} = 2.41 \\times 10^3$ h.
-- **Panel (b) [Tier 1 — Prior-sensitivity audit across widening shape prior standard deviation]:** Across $\\mathrm{SD}(\\beta) \\in [0.15, 1.15]$, while the posterior median $B_{10}$ stays steady near $4.5 \\times 10^3$ h (0 failures) and $2.4 \\times 10^3$ h (1 failure), widening prior shape uncertainty allows smaller $\\beta$ trajectories into the lower tail, pulling the conservative $2.5$ % lower $B_{10}$ bound downward below the $2000$ h target line. Notice that $6 \\times 2400$ h zero-failure survival falls slightly short of placing the $2.5$ % lower bound above the $2000$ h dotted line — consistent with Figure 13.1(a), which showed $3486$ h per unit is required when $n = 6$.
+- **Panel (a) — Deterministic 2D quadrature Weibull posterior contours:** With $0$ failures across $6 \\times 2400$ h (shaded blue and solid cobalt $15$ % and $50$ % peak-density contours), the likelihood truncates small values of $\\eta < 2500$ h sharply on the left — where at least one failure would almost certainly have occurred — while leaning on the prior on the right with $\\eta_{\\mathrm{med}} = 10.16 \\times 10^3$ h and $B_{10,\\mathrm{med}} = 4.51 \\times 10^3$ h. Observing even a single failure at $2250$ h (dashed crimson contours) immediately pins the upper scale tail inward to $\\eta_{\\mathrm{med}} = 5.47 \\times 10^3$ h and $B_{10,\\mathrm{med}} = 2.41 \\times 10^3$ h.
+- **Panel (b) — Prior-sensitivity audit across widening shape prior standard deviation:** Across $\\mathrm{SD}(\\beta) \\in [0.15, 1.15]$, while the posterior median $B_{10}$ stays steady near $4.5 \\times 10^3$ h (0 failures) and $2.4 \\times 10^3$ h (1 failure), widening prior shape uncertainty allows smaller $\\beta$ trajectories into the lower tail, pulling the conservative $2.5$ % lower $B_{10}$ bound downward below the $2000$ h target line. Notice that $6 \\times 2400$ h zero-failure survival falls slightly short of placing the $2.5$ % lower bound above the $2000$ h dotted line — consistent with Figure 13.1(a), which showed $3486$ h per unit is required when $n = 6$.
 
 ## Conceptual Exploration and Self-Check Questions
 
 <details>
-<summary><strong>Self-Check Question 13.1 — Rule of Three for Zero-Failure Binomial Testing</strong></summary>
+<summary><strong>Question 13.1:</strong> When testing discrete single-shot safety devices (such as rupture discs) with zero observed failures in $n$ trials under a flat $\\mathrm{Beta}(1, 1)$ prior, show that the 95 % Bayesian HPD upper bound on defect probability $p$ satisfies $p_{\\mathrm{hi}} \\approx 3 / (n + 1)$.</summary>
 
-When testing discrete single-shot safety devices (such as rupture discs) with zero observed failures in $n$ trials under a flat $\\mathrm{Beta}(1, 1)$ prior, show that the 95 % Bayesian HPD upper bound on defect probability $p$ satisfies $p_{\\mathrm{hi}} \\approx 3 / (n + 1)$.
-
-**Answer:** With $k = 0$ defects under $\\mathrm{Beta}(1, 1)$, the posterior is $\\mathrm{Beta}(1, n + 1)$ with monotonically decreasing density $f(p) = (n + 1)(1 - p)^n$ on $[0, 1]$. Because $f(p)$ peaks at $p = 0$, the 95 % HPD interval starts at $p_{\\mathrm{lo}} = 0$ and ends where $F(p_{\\mathrm{hi}}) = 1 - (1 - p_{\\mathrm{hi}})^{n+1} = 0.95$, giving $p_{\\mathrm{hi}} = 1 - 0.05^{1/(n+1)} \\approx (-\\ln 0.05)/(n + 1) = 2.996 / (n + 1) \\approx 3 / (n + 1)$.
+With $k = 0$ defects under $\\mathrm{Beta}(1, 1)$, the posterior is $\\mathrm{Beta}(1, n + 1)$ with monotonically decreasing density $f(p) = (n + 1)(1 - p)^n$ on $[0, 1]$. Because $f(p)$ peaks at $p = 0$, the 95 % HPD interval starts at $p_{\\mathrm{lo}} = 0$ and ends where $F(p_{\\mathrm{hi}}) = 1 - (1 - p_{\\mathrm{hi}})^{n+1} = 0.95$, giving $p_{\\mathrm{hi}} = 1 - 0.05^{1/(n+1)} \\approx (-\\ln 0.05)/(n + 1) = 2.996 / (n + 1) \\approx 3 / (n + 1)$.
 </details>
 
 <details>
-<summary><strong>Self-Check Question 13.2 — Why Improper Flat Scale Priors Diverge Under Zero Failures</strong></summary>
+<summary><strong>Question 13.2:</strong> In Case Study 2, we placed a weakly informative proper Gaussian prior on $w = \\ln\\eta$. What happens to the 2D posterior integral if one instead uses an improper flat prior $\\pi(w) \\propto 1$ over $w \\in (-\\infty, +\\infty)$ when $r = 0$ failures are observed?</summary>
 
-In Case Study 2, we placed a weakly informative proper Gaussian prior on $w = \\ln\\eta$. What happens to the 2D posterior integral if one instead uses an improper flat prior $\\pi(w) \\propto 1$ over $w \\in (-\\infty, +\\infty)$ when $r = 0$ failures are observed?
-
-**Answer:** When $r = 0$, the Weibull likelihood $\\exp[-\\sum_i (t_i / e^w)^{\\beta}]$ approaches $1$ rather than $0$ as $w = \\ln\\eta \\to +\\infty$. Multiplying a likelihood that asymptotes to $1$ by a non-integrable flat prior $\\pi(w) = 1$ yields $\\int^{+\\infty} 1\\mathrm{d}w = \\infty$ — an **improper posterior** that assigns $100$ % of its mass to infinite lifetime. Zero-failure Bayesian inference with unknown scale always requires either a proper upper-bounded/lognormal scale prior (grounded in physical degradation limits) or a lower-confidence likelihood pivotal bound as in Weibayes sizing.
+When $r = 0$, the Weibull likelihood $\\exp[-\\sum_i (t_i / e^w)^{\\beta}]$ approaches $1$ rather than $0$ as $w = \\ln\\eta \\to +\\infty$. Multiplying a likelihood that asymptotes to $1$ by a non-integrable flat prior $\\pi(w) = 1$ yields $\\int^{+\\infty} 1\\mathrm{d}w = \\infty$ — an **improper posterior** that assigns $100$ % of its mass to infinite lifetime. Zero-failure Bayesian inference with unknown scale always requires either a proper upper-bounded/lognormal scale prior (grounded in physical degradation limits) or a lower-confidence likelihood pivotal bound as in Weibayes sizing.
 </details>"""
     ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES["13_bayesian_reliability"], 1))),
@@ -1638,7 +1624,7 @@ CHAPTERS_09_16["14_mcmc_physical_calibration"] = [
         + "\n\n"
         + """# 14 · MCMC Physical Calibration and Identifiability Ridges
 
-**Prerequisites:** Nonlinear least squares, Bayes' theorem, Markov chains | **Estimated Study Time:** 95 minutes
+**Prerequisites:** [Volume I Ch. 08 (Nonlinear Curve Fitting & Kinetics)](https://ktwyw.github.io/engstat/notebooks/calibration-and-nonlinear), [Volume I Ch. 14 (Monte Carlo Uncertainty Propagation)](https://ktwyw.github.io/engstat/notebooks/measurement-uncertainty), Chapter 13 (Bayes' theorem), Markov chains | **Estimated Study Time:** 95 minutes
 
 When chemical and materials engineers fit nonlinear mechanistic ODE or algebraic models — consecutive catalytic kinetics $A \\xrightarrow{k_1} B \\xrightarrow{k_2} C$, multi-mode Prony viscoelastic relaxation spectra $G(t) = \\sum_m G_m e^{-t/\\tau_m}$, or asymptotic biochemical oxygen demand $y(t) = b_1(1 - e^{-b_2 t})$ (`nist_boxbod`) — `scipy.optimize.curve_fit` returns a point estimate $\\hat{\\boldsymbol{\\theta}}$ and a symmetric covariance matrix $\\hat\\sigma^2 (\\mathbf{J}^{\\mathsf{T}}\\mathbf{J})^{-1}$ linearized at the peak.
 
@@ -1855,12 +1841,12 @@ assert np.allclose(np.mean(bod_ens.samples, axis=0), np.mean(bod_hmc.samples, ax
     ),
     md(
         """**How to Read Figure 14.1:**
-- **Panel (a) [Tier 3/1 — Archival NIST `BoxBOD` nonlinear likelihood geometry verified across Ensemble MCMC and HMC]:** Both independent MCMC algorithms converge cleanly (with $\\hat R \\le 1.02$ and $\\mathrm{ESS} > 450$ draws) to the exact same curved hyperbolic ridge around the certified NIST peak $(213.81, 0.5472)$. Notice how the symmetric dashed crimson Gauss–Newton ellipse misses the upward-curving tail at high rate constants where $b_2 > 1.0$ $\\mathrm{day}^{-1}$ holds (saturation before Day 3) and instead bulges downward toward $b_2 \\approx 0.10$ $\\mathrm{day}^{-1}$ where true posterior density is zero.
-- **Panel (b) [Tier 3/1 — Forward posterior uncertainty propagation]:** Passing posterior draws $(b_1^{(s)}, b_2^{(s)})$ directly through $b_1(1 - e^{-b_2 t})$ accounts automatically for their strong negative correlation: high $b_2$ with moderate $b_1$ draws and moderate $b_2$ with higher $b_1$ draws cross near $t = 4$ days, producing a physically realistic shaded 95 % credible band that pinches to zero at $t = 0$ where $y(0) \\equiv 0$ holds identically and widens smoothly toward the long-time asymptote.
+- **Panel (a) — Archival NIST `BoxBOD` nonlinear likelihood geometry verified across Ensemble MCMC and HMC:** Both independent MCMC algorithms converge cleanly (with $\\hat R \\le 1.02$ and $\\mathrm{ESS} > 450$ draws) to the exact same curved hyperbolic ridge around the certified NIST peak $(213.81, 0.5472)$. Notice how the symmetric dashed crimson Gauss–Newton ellipse misses the upward-curving tail at high rate constants where $b_2 > 1.0$ $\\mathrm{day}^{-1}$ holds (saturation before Day 3) and instead bulges downward toward $b_2 \\approx 0.10$ $\\mathrm{day}^{-1}$ where true posterior density is zero.
+- **Panel (b) — Forward posterior uncertainty propagation:** Passing posterior draws $(b_1^{(s)}, b_2^{(s)})$ directly through $b_1(1 - e^{-b_2 t})$ accounts automatically for their strong negative correlation: high $b_2$ with moderate $b_1$ draws and moderate $b_2$ with higher $b_1$ draws cross near $t = 4$ days, producing a physically realistic shaded 95 % credible band that pinches to zero at $t = 0$ where $y(0) \\equiv 0$ holds identically and widens smoothly toward the long-time asymptote.
 
 ## Case Study 2: Consecutive Catalytic Reaction Kinetics $A \\xrightarrow{k_1} B \\xrightarrow{k_2} C$ Identifiability Ridge
 
-In a batch catalytic reactor starting from unit dimensionless feed $C_A(0) = 1, C_B(0) = 0$, the intermediate concentration obeys $C_B(t) = \\frac{k_1}{k_2 - k_1}(e^{-k_1 t} - e^{-k_2 t})$, approaching the smooth limit $k_1 t e^{-k_1 t}$ as $k_2 \\to k_1$. When spectroscopy monitors *only* intermediate $C_B(t)$ under $2.4$ % sensor noise and true rates $(k_1, k_2) = (0.45, 0.62)$ $\\mathrm{h}^{-1}$ are close, we map the curved posterior ridge against the local linearized Gaussian ellipse."""
+In a batch catalytic reactor starting from unit dimensionless feed $C_A(0) = 1, C_B(0) = 0$, the intermediate concentration obeys $C_B(t) = \\frac{k_1}{k_2 - k_1}(e^{-k_1 t} - e^{-k_2 t})$, approaching the smooth limit $k_1 t e^{-k_1 t}$ as $k_2 \\to k_1$. When spectroscopy monitors *only* intermediate $C_B(t)$ under $2.4$ % sensor noise and true rates $(k_1, k_2) = (0.45, 0.62)$ $\\mathrm{h}^{-1}$ are close, we map the curved posterior ridge against the local Laplace Gaussian covariance $(-\\nabla^2 \\ln\\pi(\\hat{\\mathbf{k}}\\mathstrut_{\\mathrm{MAP}} \\mid \\mathbf{y}))^{-1}$ evaluated at the MAP mode."""
     ),
     code(
         """t_rxn = np.array([0.35, 0.75, 1.25, 1.90, 2.70, 3.80, 5.20, 7.20])
@@ -1887,30 +1873,43 @@ def log_post_rxn(theta: np.ndarray) -> float:
     return -0.5 * float(np.sum(((y_cb_obs - pred) / sig_cb) ** 2)) + float(lp_prior)
 
 
-opt_rxn = optimize.minimize(lambda th: -log_post_rxn(th), x0=np.array([0.45, 0.62]), method="Nelder-Mead")
+opt_rxn = optimize.minimize(
+    lambda th: -log_post_rxn(th),
+    x0=np.array([0.45, 0.62]),
+    method="Nelder-Mead",
+    options={"xatol": 1e-11, "fatol": 1e-12},
+)
 k_map = opt_rxn.x
 rxn_mcmc = mcmc.ensemble_sampler(log_post_rxn, k_map, n_walkers=14, n_steps=1800, burn_in=600, param_names=["k1_h_inv", "k2_h_inv"], seed=21)
 
-# Local finite-difference Jacobian ellipse at k_map
-h_k = 1e-5
-J_rxn = np.column_stack(
-    [
-        (cb_kinetics(t_rxn, k_map[0] + h_k, k_map[1]) - cb_kinetics(t_rxn, k_map[0] - h_k, k_map[1])) / (2.0 * h_k),
-        (cb_kinetics(t_rxn, k_map[0], k_map[1] + h_k) - cb_kinetics(t_rxn, k_map[0], k_map[1] - h_k)) / (2.0 * h_k),
-    ]
-)
-cov_rxn_gn = np.linalg.inv((J_rxn.T @ J_rxn) / (sig_cb**2) + np.eye(2) * 0.5)
-ev_r, evec_r = np.linalg.eigh(cov_rxn_gn)
+# Exact finite-difference negative Hessian Laplace covariance of log_post_rxn at k_map
+h_k = 1e-4
+H_neg_rxn = np.zeros((2, 2), dtype=float)
+f0_rxn = -log_post_rxn(k_map)
+for idx_h in range(2):
+    step_h = np.eye(1, 2, idx_h).ravel() * h_k
+    H_neg_rxn[idx_h, idx_h] = (
+        -log_post_rxn(k_map + step_h) - 2.0 * f0_rxn - log_post_rxn(k_map - step_h)
+    ) / (h_k**2)
+e0_k, e1_k = np.array([h_k, 0.0]), np.array([0.0, h_k])
+H_neg_rxn[0, 1] = H_neg_rxn[1, 0] = (
+    -log_post_rxn(k_map + e0_k + e1_k)
+    + log_post_rxn(k_map + e0_k - e1_k)
+    + log_post_rxn(k_map - e0_k + e1_k)
+    - log_post_rxn(k_map - e0_k - e1_k)
+) / (4.0 * h_k * h_k)
+cov_rxn_laplace = np.linalg.inv(H_neg_rxn)
+ev_r, evec_r = np.linalg.eigh(cov_rxn_laplace)
 ell_rxn = k_map[:, None] + evec_r @ (np.sqrt(ev_r)[:, None] * rad95 * np.vstack([np.cos(ang), np.sin(ang)]))
 
 heading("Consecutive Kinetics A -> B -> C Posterior Diagnostics (Synthetic Recovery)")
 print(rxn_mcmc.summary())
-print(f"Gaussian 95 % ellipse minimum k2 = {ell_rxn[1].min():.3f} h^-1 vs MCMC minimum k2 = {rxn_mcmc.samples[:, 1].min():.3f} h^-1")
+print(f"Laplace 95 % ellipse k2 span = [{ell_rxn[1].min():.3f}, {ell_rxn[1].max():.3f}] h^-1 vs MCMC k2 span = [{rxn_mcmc.samples[:, 1].min():.3f}, {rxn_mcmc.samples[:, 1].max():.3f}] h^-1")
 
 fig, (ax1, ax2) = plotting.figure(1, 2)
 
 ax1.plot(rxn_mcmc.samples[::7, 0], rxn_mcmc.samples[::7, 1], "o", color=plotting.COLORS["cerulean"], ms=2.2, alpha=0.35, label="Ensemble MCMC draws")
-ax1.plot(ell_rxn[0], ell_rxn[1], "--", color=plotting.COLORS["crimson"], lw=1.6, label="Local Gaussian 95 % ellipse")
+ax1.plot(ell_rxn[0], ell_rxn[1], "--", color=plotting.COLORS["crimson"], lw=1.6, label="Local Laplace / MAP 95 % ellipse")
 ax1.axhline(0.0, color=plotting.COLORS["ink"], ls=":", lw=1.1, label="Physical boundary $k_2 = 0$")
 ax1.plot(k1_true, k2_true, "*", color=plotting.COLORS["ink"], ms=8.0, label="True $(0.45, 0.62)$ $\\\\mathrm{h}^{-1}$")
 ax1.set_xlabel("Formation rate $k_1$ ($\\\\mathrm{h}^{-1}$)")
@@ -1927,10 +1926,11 @@ ax2.fill_between(t_rxn_fine, cb_lo, cb_hi, color=plotting.COLORS["ice"], alpha=0
 ax2.plot(t_rxn_fine, cb_med, "-", color=plotting.COLORS["cobalt"], lw=1.8, label="Posterior median $C_B(t)$")
 ax2.plot(t_rxn_fine, cb_kinetics(t_rxn_fine, k1_true, k2_true), "--", color=plotting.COLORS["crimson"], lw=1.35, label="True generating kinetics")
 ax2.plot(t_rxn, y_cb_obs, "o", color=plotting.COLORS["ink"], ms=4.8, label="Noisy $C_B$ measurements")
+ax2.set_ylim(0.0, 0.38)
 ax2.set_xlabel("Reaction time $t$ (h)")
 ax2.set_ylabel("Intermediate fraction $C_B(t) / C_{A0}$ (-)")
 ax2.legend(loc="upper right")
-plotting.panel_label(ax2, "(b)", "Posterior intermediate C_B(t)")
+plotting.panel_label(ax2, "(b)", "Posterior intermediate $C_B(t)$")
 plt.show()
 
 assert np.all(rxn_mcmc.rhat < 1.04)
@@ -1938,25 +1938,21 @@ assert np.min(rxn_mcmc.samples) > 0.0"""
     ),
     md(
         """**How to Read Figure 14.2:**
-- **Panel (a) [Tier 2 — Synthetic inverse identifiability test for consecutive catalytic kinetics]:** Measuring only intermediate $C_B(t)$ in $A \\xrightarrow{k_1} B \\xrightarrow{k_2} C$ tightly fixes the initial slope $k_1$ near $0.45$ $\\mathrm{h}^{-1}$ at short times, while $k_1$ and $k_2$ trade off nonlinearly around the peak time $t_{\\max} = \\ln(k_2 / k_1)/(k_2 - k_1)$, bending the blue MCMC posterior cloud into an asymmetric curved ridge containing the true rates $(0.45, 0.62)$ $\\mathrm{h}^{-1}$ (black star). Because local Gauss–Newton covariance forces central symmetry around the mode, the dashed crimson 95 % ellipse misses the elongated upper-right tail of the ridge while bulging into empty low-probability parameter space.
-- **Panel (b) [Tier 2 — Sloppy-parameter predictive compression]:** Despite wide marginal uncertainty along the curved $(k_1, k_2)$ ridge in Panel (a), every draw *on* that ridge produces virtually the same $C_B(t)$ trajectory (narrow shaded 95 % band hugging the dashed crimson ground truth). To break the $(k_1, k_2)$ ridge itself — for instance, to size a downstream reactor operating at a different residence time — an experimentalist need only add a single reactant measurement $C_A(t) = e^{-k_1 t}$ near $t = 2$ h to pin $k_1$ independently.
+- **Panel (a) — Synthetic inverse identifiability test for consecutive catalytic kinetics:** Measuring only intermediate $C_B(t)$ in $A \\xrightarrow{k_1} B \\xrightarrow{k_2} C$ tightly fixes the initial slope $k_1$ near $0.45$ $\\mathrm{h}^{-1}$ at short times, while $k_1$ and $k_2$ trade off nonlinearly around the peak time $t_{\\max} = \\ln(k_2 / k_1)/(k_2 - k_1)$, bending the blue MCMC posterior cloud into an asymmetric curved ridge containing the true rates $(0.45, 0.62)$ $\\mathrm{h}^{-1}$ (black star). Because the local Laplace Gaussian covariance forces central elliptical symmetry around the MAP mode, the dashed crimson 95 % ellipse misses the elongated upper-right tail of the ridge while bulging into empty low-probability parameter space.
+- **Panel (b) — Sloppy-parameter predictive compression:** Despite wide marginal uncertainty along the curved $(k_1, k_2)$ ridge in Panel (a), every draw *on* that ridge produces virtually the same $C_B(t)$ trajectory (narrow shaded 95 % band hugging the dashed crimson ground truth). To break the $(k_1, k_2)$ ridge itself — for instance, to size a downstream reactor operating at a different residence time — an experimentalist need only add a single reactant measurement $C_A(t) = e^{-k_1 t}$ near $t = 2$ h to pin $k_1$ independently.
 
 ## Conceptual Exploration and Self-Check Questions
 
 <details>
-<summary><strong>Self-Check Question 14.1 — Why Split R-hat Detects Failures Missed by Unsplit Gelman–Rubin R-hat</strong></summary>
+<summary><strong>Question 14.1:</strong> Suppose all 4 parallel MCMC chains are initialized at the exact same point in the tail and drift slowly upward in lockstep throughout a short 500-step run without yet reaching the posterior mode. What would an unsplit between-chain $\\hat R$ report, and how does Vehtari's split $\\hat R$ catch the failure?</summary>
 
-Suppose all 4 parallel MCMC chains are initialized at the exact same point in the tail and drift slowly upward in lockstep throughout a short 500-step run without yet reaching the posterior mode. What would an *unsplit* between-chain $\\hat R$ report, and how does Vehtari's *split* $\\hat R$ catch the failure?
-
-**Answer:** Because all 4 chains drift together with nearly identical full-chain means, unsplit between-chain variance $B$ is close to zero and unsplit $\\hat R$ can sit falsely near $1.00$. Splitting each chain into its first half (steps 1 to 250) and second half (steps 251 to 500) separates the early low-mean halves from the late high-mean halves, making between-subchain variance $B$ large relative to within-half variance $W$ and driving split $\\hat R \\gg 1.05$.
+Because all 4 chains drift together with nearly identical full-chain means, unsplit between-chain variance $B$ is close to zero and unsplit $\\hat R$ can sit falsely near $1.00$. Splitting each chain into its first half (steps 1 to 250) and second half (steps 251 to 500) separates the early low-mean halves from the late high-mean halves, making between-subchain variance $B$ large relative to within-half variance $W$ and driving split $\\hat R \\gg 1.05$.
 </details>
 
 <details>
-<summary><strong>Self-Check Question 14.2 — Dimension Scaling of Stretch Ensemble Samplers vs HMC</strong></summary>
+<summary><strong>Question 14.2:</strong> Goodman–Weare stretch moves require zero gradients and excel on $d = 2\\text{–}10$ parameter kinetic and rheological models, yet struggle when $d = 80$. Why does chord stretching lose efficiency in high dimensions whereas leapfrog HMC scales as $O(d^{1/4})$?</summary>
 
-Goodman–Weare stretch moves require zero gradients and excel on $d = 2\\text{–}10$ parameter kinetic and rheological models, yet struggle when $d = 80$. Why does chord stretching lose efficiency in high dimensions whereas leapfrog HMC scales as $O(d^{1/4})$?
-
-**Answer:** In high dimensions where $d \\gg 15$ holds, probability mass concentrates in a thin curved shell (the *typical set*). A straight 1D chord $\\boldsymbol{\\theta}\\mathstrut_j + Z(\\boldsymbol{\\theta}\\mathstrut_k - \\boldsymbol{\\theta}\\mathstrut_j)$ between two points on a $d$ dimensional curved shell almost immediately exits the shell unless $Z \\approx 1$, driving the acceptance probability (which carries the steep $Z^{d-1}$ volume factor) toward zero. HMC uses gradient forces $\\nabla\\ln\\pi(\\boldsymbol{\\theta})$ at every leapfrog sub-step to curve its trajectory continuously *inside* the high-dimensional shell.
+In high dimensions where $d \\gg 15$ holds, probability mass concentrates in a thin curved shell (the *typical set*). A straight 1D chord $\\boldsymbol{\\theta}\\mathstrut_j + Z(\\boldsymbol{\\theta}\\mathstrut_k - \\boldsymbol{\\theta}\\mathstrut_j)$ between two points on a $d$ dimensional curved shell almost immediately exits the shell unless $Z \\approx 1$, driving the acceptance probability (which carries the steep $Z^{d-1}$ volume factor) toward zero. HMC uses gradient forces $\\nabla\\ln\\pi(\\boldsymbol{\\theta})$ at every leapfrog sub-step to curve its trajectory continuously *inside* the high-dimensional shell.
 </details>"""
     ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES["14_mcmc_physical_calibration"], 1))),
@@ -1979,9 +1975,9 @@ CHAPTERS_09_16["15_hierarchical_and_discrepancy"] = [
         + "\n\n"
         + """# 15 · Hierarchical Multi-Lot Pooling and Model Discrepancy
 
-**Prerequisites:** Random-effects variance components, Cholesky linear algebra, rheology flow curves | **Estimated Study Time:** 90 minutes
+**Prerequisites:** [Volume I Ch. 08 (Nonlinear Curve Fitting)](https://ktwyw.github.io/engstat/notebooks/calibration-and-nonlinear), [Volume I Ch. 09 (One-Way ANOVA Variance Components)](https://ktwyw.github.io/engstat/notebooks/anova), [Volume I Ch. 12 (Gauge R&R Repeatability)](https://ktwyw.github.io/engstat/notebooks/measurement-systems), Cholesky linear algebra | **Estimated Study Time:** 90 minutes
 
-Consider two everyday data-pooling traps in polymer processing and materials metrology. First, a specialty resin plant characterizes log zero-shear melt viscosity $\\ln\\eta_0$ across 12 polyamide synthesis lots (`polymer_heats_hierarchical`), where routine production lots have $n_j = 8\\text{–}10$ rheometer replicates while rush pilot lots have only $n_j = 3$ replicates. Analyzing each lot in isolation (*no pooling*) leaves the $n_j = 3$ pilot lots with wide, noisy estimates swayed by a single outlier cup, whereas lumping all 70 measurements into one grand average (*complete pooling*) ignores genuine lot-to-lot molecular-weight variation $\\tau_{\\mathrm{between}}$. The same issue arises in inter-laboratory round-robin metrology when 7 certified rheology labs report mutually inconsistent standard errors that fail homogeneity because $Q > k - 1$ holds under unmodeled lab-to-lab **dark uncertainty**.
+Consider two everyday data-pooling traps in polymer processing and materials metrology. First, a specialty resin plant characterizes log zero-shear melt viscosity $\\ln\\eta_0$ across 12 polyamide synthesis lots (`polymer_heats_hierarchical`, synthetic multi-lot rheology teaching dataset), where routine production lots have $n_j = 8\\text{–}10$ rheometer replicates while rush pilot lots have only $n_j = 3$ replicates. Analyzing each lot in isolation (*no pooling*) leaves the $n_j = 3$ pilot lots with wide, noisy estimates swayed by a single outlier cup, whereas lumping all 70 measurements into one grand average (*complete pooling*) ignores genuine lot-to-lot molecular-weight variation $\\tau_{\\mathrm{between}}$. The same issue arises in inter-laboratory round-robin metrology when 7 certified rheology labs report mutually inconsistent standard errors that fail homogeneity because $Q > k - 1$ holds under unmodeled lab-to-lab **dark uncertainty**.
 
 Second, suppose an extrusion engineer calibrates the two-parameter Ostwald–de Waele power-law viscosity formula $\\eta_{\\mathrm{phys}}(\\dot\\gamma) = K\\dot\\gamma^{n - 1}$ against high-precision rotational rheometer data spanning the curved Newtonian-plateau-to-shear-thinning Carreau–Yasuda transition. Because the straight log-log power law is structurally misspecified across the transition knee, collecting *more* high-precision data under a white-noise regression assumption does not converge to physical truth — instead, parameter standard errors collapse toward zero around biased $(K, n)$ values, making extrapolations to die-lip shear rates dangerously overconfident.
 
@@ -2053,7 +2049,7 @@ Marginalizing $\\delta(x)$ analytically replaces naive least squares with genera
 
 Let us implement both variance-component algorithms in plain NumPy/SciPy and cross-check against `engstat_adv.hierarchical`:
 
-1. **REML partial pooling:** Compute lot counts $n_j$, lot means $\\bar y_j$, and pooled repeatability variance $\\hat\\sigma^2 = \\sum_{j,i}(y_{ji} - \\bar y_j)^2 / (N - J)$. Minimize the 1D REML negative log-likelihood $\\sum_j \\ln(u + n_j^{-1}) + \\ln(\\sum_j w_j) + \\sum_j w_j(m_j - \\hat\\mu_u)^2$ over $u = \\tau^2 / \\sigma^2 \\ge 0$ where $m_j = \\bar y_j / \\hat\\sigma$ and $w_j = (u + n_j^{-1})^{-1}$, then form $B_j = (\\hat\\sigma^2 / n_j) / (\\hat\\tau^2 + \\hat\\sigma^2 / n_j)$.
+1. **REML partial pooling:** Compute lot counts $n_j$, lot means $\\bar y_j$, and within-lot sum of squares $S_W = \\sum_{j,i}(y_{ji} - \\bar y_j)^2$. Minimize the 1D profiled joint REML negative log-likelihood $(N - 1)\\ln[S_W + \\sum_j w_j(\\bar y_j - \\hat\\mu_u)^2] + \\sum_j \\ln(u + n_j^{-1}) + \\ln(\\sum_j w_j)$ over $u = \\tau^2 / \\sigma^2 \\ge 0$ where $w_j = (u + n_j^{-1})^{-1}$, recover $\\hat\\sigma^2 = [S_W + Q(\\hat u)] / (N - 1)$ and $\\hat\\tau^2 = \\hat u \\hat\\sigma^2$, and form $B_j = (\\hat\\sigma^2 / n_j) / (\\hat\\tau^2 + \\hat\\sigma^2 / n_j)$.
 2. **Mandel–Paule dark uncertainty:** Since $Q(\\tau^2)$ is strictly decreasing for $\\tau^2 \\ge 0$ whenever $Q(0) > k - 1$, solve $Q(\\tau^2) - (k - 1) = 0$ via `scipy.optimize.brentq`.
 
 > **Common Pitfalls and Watch-Outs:**
@@ -2061,28 +2057,34 @@ Let us implement both variance-component algorithms in plain NumPy/SciPy and cro
 > - **Interpreting GP-calibrated parameters as uniquely identifiable constants under flexible discrepancy:** Because $f_{\\mathrm{phys}}(x; \\boldsymbol{\\theta}) + \\delta(x)$ trades off linear slope shifts in $f_{\\mathrm{phys}}$ against smooth trends in $\\delta(x)$, wider parameter standard errors under `calibrate_with_discrepancy` are a *feature*, reflecting structural ambiguity of fitting an idealized functional form."""
     ),
     code(
-        """poly = datasets.load("polymer_heats_hierarchical")
+        """# Load synthetic 12-lot polyamide zero-shear viscosity dataset [SYNTHETIC TEACHING DATASET]
+poly = datasets.load("polymer_heats_hierarchical")
 lots = poly["lot_id"]
 ln_eta0 = poly["ln_eta0"]
 
-# 1. Plain-NumPy/SciPy REML partial pooling on 12 polyamide lots
+# 1. Plain-NumPy/SciPy profiled joint REML partial pooling on 12 polyamide lots
 uniq, inv, counts = np.unique(lots, return_inverse=True, return_counts=True)
 n_f = counts.astype(float)
 raw_m = np.bincount(inv, weights=ln_eta0) / n_f
-sigma2 = float(np.sum((ln_eta0 - raw_m[inv]) ** 2) / (ln_eta0.size - uniq.size))
-m_std = (raw_m - np.mean(ln_eta0)) / np.sqrt(sigma2)
+sse_within = float(np.sum((ln_eta0 - raw_m[inv]) ** 2))
+df_reml = float(ln_eta0.size - 1)
 
 
 def reml_obj(u: float) -> float:
     v = u + 1.0 / n_f
     w = 1.0 / v
     sw = float(np.sum(w))
-    mu_u = float(np.sum(w * m_std)) / sw
-    return float(np.sum(np.log(v)) + np.log(sw) + np.sum(w * (m_std - mu_u) ** 2))
+    mu_u = float(np.sum(w * raw_m)) / sw
+    q_u = float(np.sum(w * (raw_m - mu_u) ** 2))
+    return float(df_reml * np.log(sse_within + q_u) + np.sum(np.log(v)) + np.log(sw))
 
 
 opt_u = optimize.minimize_scalar(reml_obj, bounds=(0.0, 50.0), method="bounded", options={"xatol": 1e-13})
-tau2 = float(opt_u.x) * sigma2
+u_hat = float(opt_u.x)
+w_opt = 1.0 / (u_hat + 1.0 / n_f)
+mu_opt = float(np.sum(w_opt * raw_m) / np.sum(w_opt))
+sigma2 = (sse_within + float(np.sum(w_opt * (raw_m - mu_opt) ** 2))) / df_reml
+tau2 = u_hat * sigma2
 s2_grp = sigma2 / n_f
 w_prec = 1.0 / (tau2 + s2_grp)
 grand_manual = float(np.sum(w_prec * raw_m) / np.sum(w_prec))
@@ -2152,8 +2154,8 @@ assert np.all(pool_pkg.shrunk_ses < pool_pkg.raw_ses)"""
     ),
     md(
         """**How to Read Figure 15.1:**
-- **Panel (a) [Tier 2 — Synthetic 12-lot polyamide forest and shrinkage plot]:** Each row compares a lot's raw unpooled mean with $\\pm 1.96\\mathrm{SE}$ bars (coral circles) against its partially pooled empirical-Bayes estimate (cobalt squares) relative to the plant grand mean $\\hat\\mu = 6.722$, corresponding to $\\approx 830$ $\\mathrm{Pa\\cdot s}$ (vertical dashed line). Notice that well-replicated high- and low-viscosity lots such as Lot 3 with $n = 9$ runs and Lot 7 with $n = 10$ runs barely move because genuine lot-to-lot variation $\\hat\\tau = 0.106$ exceeds within-lot error, whereas data-poor rush lots with $n = 3$ runs (Lots 4, 8, and 12) pull noticeably inward and gain tighter standard errors.
-- **Panel (b) [Tier 1/2 — Exact hyperbolic shrinkage law across lot replicate count]:** Plotting shrinkage percentage $100 B_j$ against lot replicate count $n_j$ shows why partial pooling is self-calibrating: single-cup checks with $n = 1$ run would shrink $26.2$ % toward the plant consensus, $n_j = 3$ rush lots shrink $10.6$ %, and $n_j = 10$ production lots shrink only $3.4$ %.
+- **Panel (a) — Synthetic 12-lot polyamide forest and shrinkage plot:** Each row compares a lot's raw unpooled mean with $\\pm 1.96\\mathrm{SE}$ bars (coral circles) against its partially pooled empirical-Bayes estimate (cobalt squares) relative to the plant grand mean $\\hat\\mu = 6.722$, corresponding to $\\approx 830$ $\\mathrm{Pa\\cdot s}$ (vertical dashed line). Notice that well-replicated high- and low-viscosity lots such as Lot 3 with $n = 9$ runs and Lot 7 with $n = 10$ runs barely move because genuine lot-to-lot variation $\\hat\\tau = 0.106$ exceeds within-lot error, whereas data-poor rush lots with $n = 3$ runs (Lots 4, 8, and 12) pull noticeably inward and gain tighter standard errors.
+- **Panel (b) — Exact hyperbolic shrinkage law across lot replicate count:** Plotting shrinkage percentage $100 B_j$ against lot replicate count $n_j$ shows why partial pooling is self-calibrating: single-cup checks with $n = 1$ run would shrink $26.2$ % toward the plant consensus, $n_j = 3$ rush lots shrink $10.6$ %, and $n_j = 10$ production lots shrink only $3.4$ %.
 
 ## Case Study 2: Calibrating an Approximate Power-Law Viscosity Formula to Carreau–Yasuda Rheology
 
@@ -2226,25 +2228,21 @@ assert np.max(np.abs(cal_res.pred_mean_discrepancy - ln_eta_true)) < 0.04"""
     ),
     md(
         """**How to Read Figure 15.2:**
-- **Panel (a) [Tier 2 — Misspecified power-law calibration against curved Carreau–Yasuda ground truth]:** Across three decades of shear rate, the true Carreau–Yasuda melt bends smoothly from its $850$ $\\mathrm{Pa\\cdot s}$ Newtonian plateau into its high-shear power-law slope $n_{\\mathrm{CY}} - 1 = -0.62$. Naive white-noise regression forces a straight log-log chord across the curve (dashed crimson line), locking onto a compromised exponent $\\hat n = 0.614 \\pm 0.0022$ — more than **100 standard errors away** from the true asymptotic thinning index $0.380$ — while overpredicting viscosity at both ends by $> 40$ %. Including Kennedy–O'Hagan GP discrepancy widens $\\mathrm{SE}(\\hat n)$ honestly by $26\\times$ to $\\pm 0.058$ and tracks the curved flow response $f_{\\mathrm{phys}} + \\hat\\delta$ accurately inside the shaded 95 % band.
-- **Panel (b) [Tier 2 — Structural residual pattern versus false white-noise confidence]:** Naive residuals (crimson squares) form a deterministic inverted-U arch ten times wider than the falsely narrow peach $\\pm 1.96\\mathrm{SE}$ regression band. Whenever calibration residuals vary smoothly across an operating variable rather than alternating randomly like white sensor noise, augmenting the likelihood with $\\delta(x)$ (solid cobalt curve) diagnoses the missing constitutive physics — here, the finite polymer relaxation time $\\lambda$.
+- **Panel (a) — Misspecified power-law calibration against curved Carreau–Yasuda ground truth:** Across three decades of shear rate, the true Carreau–Yasuda melt bends smoothly from its $850$ $\\mathrm{Pa\\cdot s}$ Newtonian plateau into its high-shear power-law slope $n_{\\mathrm{CY}} - 1 = -0.62$. Naive white-noise regression forces a straight log-log chord across the curve (dashed crimson line), locking onto a compromised exponent $\\hat n = 0.614 \\pm 0.0022$ — more than **100 standard errors away** from the true asymptotic thinning index $0.380$ — while overpredicting viscosity at both ends by $> 40$ %. Including Kennedy–O'Hagan GP discrepancy widens $\\mathrm{SE}(\\hat n)$ honestly by $26\\times$ to $\\pm 0.058$ and tracks the curved flow response $f_{\\mathrm{phys}} + \\hat\\delta$ accurately inside the shaded 95 % band.
+- **Panel (b) — Structural residual pattern versus false white-noise confidence:** Naive residuals (crimson squares) form a deterministic inverted-U arch ten times wider than the falsely narrow peach $\\pm 1.96\\mathrm{SE}$ regression band. Whenever calibration residuals vary smoothly across an operating variable rather than alternating randomly like white sensor noise, augmenting the likelihood with $\\delta(x)$ (solid cobalt curve) diagnoses the missing constitutive physics — here, the finite polymer relaxation time $\\lambda$.
 
 ## Conceptual Exploration and Self-Check Questions
 
 <details>
-<summary><strong>Self-Check Question 15.1 — Limiting Cases of Partial Pooling as Between-Lot Variance Approaches Zero or Infinity</strong></summary>
+<summary><strong>Question 15.1:</strong> Check the algebraic limits of $\\hat\\theta_j = (1 - B_j)\\bar y_j + B_j\\hat\\mu$ with $B_j = (\\sigma^2/n_j)/(\\tau^2 + \\sigma^2/n_j)$ when (a) $\\tau \\to 0$ and (b) $\\tau \\to \\infty$.</summary>
 
-Check the algebraic limits of $\\hat\\theta_j = (1 - B_j)\\bar y_j + B_j\\hat\\mu$ with $B_j = (\\sigma^2/n_j)/(\\tau^2 + \\sigma^2/n_j)$ when (a) $\\tau \\to 0$ and (b) $\\tau \\to \\infty$.
-
-**Answer:** (a) When $\\tau \\to 0$ (zero true lot-to-lot variation), $B_j \\to 1$ for every lot and precision weights $w_j = 1/(\\sigma^2/n_j) = n_j/\\sigma^2$ weight lots strictly by sample count $n_j$, so every $\\hat\\theta_j$ collapses identically onto the **complete-pooling** sample average $\\sum n_j\\bar y_j / \\sum n_j$. (b) When $\\tau \\to \\infty$ (vastly different independent lots), $B_j \\to 0$ and every $\\hat\\theta_j \\to \\bar y_j$, recovering **no-pooling** separate lot averages.
+(a) When $\\tau \\to 0$ (zero true lot-to-lot variation), $B_j \\to 1$ for every lot and precision weights $w_j = 1/(\\sigma^2/n_j) = n_j/\\sigma^2$ weight lots strictly by sample count $n_j$, so every $\\hat\\theta_j$ collapses identically onto the **complete-pooling** sample average $\\sum n_j\\bar y_j / \\sum n_j$. (b) When $\\tau \\to \\infty$ (vastly different independent lots), $B_j \\to 0$ and every $\\hat\\theta_j \\to \\bar y_j$, recovering **no-pooling** separate lot averages.
 </details>
 
 <details>
-<summary><strong>Self-Check Question 15.2 — Why More Data Make Naive Calibration Worse Under Structural Model Bias</strong></summary>
+<summary><strong>Question 15.2:</strong> If the rheometer operator in Case Study 2 increases sample size from $n = 24$ points to $n = 2400$ points across the same shear-rate window $[0.06, 160]$ $\\mathrm{s}^{-1}$, what happens to the naive white-noise 95 % confidence interval on flow index $n$?</summary>
 
-If the rheometer operator in Case Study 2 increases sample size from $n = 24$ points to $n = 2400$ points across the same shear-rate window $[0.06, 160]$ $\\mathrm{s}^{-1}$, what happens to the naive white-noise 95 % confidence interval on flow index $n$?
-
-**Answer:** Under white-noise least squares, the biased point estimate $\\hat n \\approx 0.614$ converges to the Kullback–Leibler pseudo-true chord slope over $[0.06, 160]$ $\\mathrm{s}^{-1}$, while its reported standard error shrinks by $\\sqrt{100} = 10\\times$ to $\\pm 0.00022$. Collecting $100\\times$ more data without acknowledging structural model discrepancy makes the wrong power-law slope $10\\times$ more overconfident.
+Under white-noise least squares, the biased point estimate $\\hat n \\approx 0.614$ converges to the Kullback–Leibler pseudo-true chord slope over $[0.06, 160]$ $\\mathrm{s}^{-1}$, while its reported standard error shrinks by $\\sqrt{100} = 10\\times$ to $\\pm 0.00022$. Collecting $100\\times$ more data without acknowledging structural model discrepancy makes the wrong power-law slope $10\\times$ more overconfident.
 </details>"""
     ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES["15_hierarchical_and_discrepancy"], 1))),
@@ -2267,7 +2265,7 @@ CHAPTERS_09_16["16_sequential_testing_sprt"] = [
         + "\n\n"
         + """# 16 · Sequential Testing (Wald SPRT) and Interim Stopping
 
-**Prerequisites:** Likelihood ratios, Type-I and Type-II error rates, Brownian motion increments | **Estimated Study Time:** 85 minutes
+**Prerequisites:** [Volume I Ch. 05 (Hypothesis Tests)](https://ktwyw.github.io/engstat/notebooks/hypothesis-tests), [Volume I Ch. 06 (Sample Size & Statistical Power)](https://ktwyw.github.io/engstat/notebooks/power-and-equivalence), [Volume I Ch. 16 (Lot Acceptance Sampling)](https://ktwyw.github.io/engstat/notebooks/acceptance-sampling), likelihood ratios | **Estimated Study Time:** 85 minutes
 
 Destructive hydro-burst testing of filament-wound composite hydrogen tanks costs thousands of dollars per vessel, and pilot-plant catalyst deactivation trials consume three days of reactor time per run. Under a classical fixed-sample-size protocol sized for $\\alpha = 0.05$ and $\\beta = 0.10$ (meaning $90$ % statistical power), an engineer testing whether mean burst pressure meets $\\mu_0 = 42.0$ MPa versus degraded $\\mu_1 = 39.5$ MPa under repeatability $\\sigma = 3.0$ MPa must burst $n_{\\mathrm{fixed}} = 13$ vessels before looking at the outcome — even if the first 4 vessels already burst dangerously low near $36$ MPa.
 
@@ -2467,8 +2465,8 @@ assert (1.0 - mc_accept_h0[idx_mc_h0]) <= alpha_s + 0.005"""
     ),
     md(
         """**How to Read Figure 16.1:**
-- **Panel (a) [Tier 1/2 — Sequential burst-test trajectories hitting Wald's stopping walls]:** Each burst vessel below the $40.75$ MPa midpoint steps $\\Lambda_m$ upward toward the dashed crimson rejection wall $A = +2.890$, while each strong vessel above $40.75$ MPa steps $\\Lambda_m$ downward toward the dashed cobalt acceptance wall $B = -2.251$. Both the degraded lot (crimson squares) and the on-spec lot (cobalt circles) reach decisive stopping decisions in roughly half of the 13 vessels required by a fixed-sample protocol.
-- **Panel (b) [Tier 1 — Analytical Wald ASN curve versus discrete-overshoot Monte Carlo verification]:** Compared against the dashed black fixed-sample baseline requiring $n_{\\mathrm{fixed}} = 13$ vessels, Wald's analytical $\\mathrm{ASN}(\\mu)$ (solid cobalt curve) requires only $5.74$ vessels under $H_0$ at $42.0$ MPa and $6.84$ vessels under $H_1$ at $39.5$ MPa — saving nearly $50$ % of destructively tested hardware. Notice how the crimson Monte Carlo circles sit roughly $1.5$ to $4$ vessels above the no-overshoot analytical curve because discrete single-vessel increments jump past $A$ and $B$ — briefly peaking at $13.7$ vessels right at the indifferent midpoint $40.75$ MPa while cutting expected destructive tests to $7.5$ vessels at $H_0$ and $8.9$ vessels at $H_1$ and holding realized Type-I false alarms even safer around $3.4$ % versus nominal $5.0$ %.
+- **Panel (a) — Sequential burst-test trajectories hitting Wald's stopping walls:** Each burst vessel below the $40.75$ MPa midpoint steps $\\Lambda_m$ upward toward the dashed crimson rejection wall $A = +2.890$, while each strong vessel above $40.75$ MPa steps $\\Lambda_m$ downward toward the dashed cobalt acceptance wall $B = -2.251$. Both the degraded lot (crimson squares) and the on-spec lot (cobalt circles) reach decisive stopping decisions in roughly half of the 13 vessels required by a fixed-sample protocol.
+- **Panel (b) — Analytical Wald ASN curve versus discrete-overshoot Monte Carlo verification:** Compared against the dashed black fixed-sample baseline requiring $n_{\\mathrm{fixed}} = 13$ vessels, Wald's analytical $\\mathrm{ASN}(\\mu)$ (solid cobalt curve) requires only $5.74$ vessels under $H_0$ at $42.0$ MPa and $6.84$ vessels under $H_1$ at $39.5$ MPa — saving nearly $50$ % of destructively tested hardware. Notice how the crimson Monte Carlo circles sit roughly $1.5$ to $4$ vessels above the no-overshoot analytical curve because discrete single-vessel increments jump past $A$ and $B$ — briefly peaking at $13.7$ vessels right at the indifferent midpoint $40.75$ MPa while cutting expected destructive tests to $7.5$ vessels at $H_0$ and $8.9$ vessels at $H_1$ and holding realized Type-I false alarms even safer around $3.4$ % versus nominal $5.0$ %.
 
 ## Case Study 2: Quantifying False-Alarm Inflation from Informal Peeking and Restoring Exact Alpha via Group-Sequential Boundaries
 
@@ -2527,25 +2525,21 @@ assert naive_fwer[4] > 0.13 and abs(obf_fwer[4] - 0.05) < 0.004"""
     ),
     md(
         """**How to Read Figure 16.2:**
-- **Panel (a) [Tier 1 — Exact five-look O'Brien–Fleming versus Pocock critical boundaries]:** Across $K = 5$ looks, Pocock's flat threshold (cerulean squares) demands $\\lvert Z_k \\rvert \\ge 2.413$ (nominal $p \\le 0.0158$ per look) at every stage — making early stopping straightforward if a large shift occurs, at the price of a stiff final-look hurdle of $2.413$ instead of $1.960$. O'Brien–Fleming (cobalt circles) demands strong evidence at Look 1 where $\\lvert Z_1 \\rvert \\ge 4.562$ holds (stopping early only for unmistakable runaway shifts) and relaxes as $1/\\sqrt{t_k}$ down to $\\lvert Z_5 \\rvert = 2.040$ at the final look — sacrificing almost zero final-sample power relative to a single fixed-sample test at $1.960$ (dashed crimson line).
-- **Panel (b) [Tier 1/2 — Monte Carlo audit of Type-I error inflation under informal peeking]:** Peeking with naive $\\lvert Z_k \\rvert \\ge 1.960$ (crimson squares) drives false alarms to $14.2$ % at $K = 5$ looks and past $20$ % by $K = 12$ looks, whereas O'Brien–Fleming boundaries (cobalt circles) hold overall false-alarm risk flat at $5.0$ % across every look count $K$.
+- **Panel (a) — Exact five-look O'Brien–Fleming versus Pocock critical boundaries:** Across $K = 5$ looks, Pocock's flat threshold (cerulean squares) demands $\\lvert Z_k \\rvert \\ge 2.413$ (nominal $p \\le 0.0158$ per look) at every stage — making early stopping straightforward if a large shift occurs, at the price of a stiff final-look hurdle of $2.413$ instead of $1.960$. O'Brien–Fleming (cobalt circles) demands strong evidence at Look 1 where $\\lvert Z_1 \\rvert \\ge 4.562$ holds (stopping early only for unmistakable runaway shifts) and relaxes as $1/\\sqrt{t_k}$ down to $\\lvert Z_5 \\rvert = 2.040$ at the final look — sacrificing almost zero final-sample power relative to a single fixed-sample test at $1.960$ (dashed crimson line).
+- **Panel (b) — Monte Carlo audit of Type-I error inflation under informal peeking:** Peeking with naive $\\lvert Z_k \\rvert \\ge 1.960$ (crimson squares) drives false alarms to $14.2$ % at $K = 5$ looks and past $20$ % by $K = 12$ looks, whereas O'Brien–Fleming boundaries (cobalt circles) hold overall false-alarm risk flat at $5.0$ % across every look count $K$.
 
 ## Conceptual Exploration and Self-Check Questions
 
 <details>
-<summary><strong>Self-Check Question 16.1 — Choosing Between Open-Ended Wald SPRT and O'Brien–Fleming Group-Sequential Testing</strong></summary>
+<summary><strong>Question 16.1:</strong> When should a testing team choose Wald's continuous SPRT versus a 4- or 5-look O'Brien–Fleming group-sequential plan?</summary>
 
-When should a testing team choose Wald's continuous SPRT versus a 4- or 5-look O'Brien–Fleming group-sequential plan?
-
-**Answer:** Choose **Wald's SPRT** when specimens are tested one at a time on a single rig (such as destructive vessel burst tests or sequential incoming lot acceptance) with a well-defined minimum unacceptable shift $\\theta_1$: SPRT minimizes expected sample size at $\\theta_0$ and $\\theta_1$. Choose **O'Brien–Fleming group-sequential bounds** when maximum budget/duration $N_{\\max}$ must be capped rigidly in advance (such as a 25-run pilot campaign or multi-rig batch schedule) and reviews naturally occur in batches without risking an open-ended walk near the indifferent midpoint.
+Choose **Wald's SPRT** when specimens are tested one at a time on a single rig (such as destructive vessel burst tests or sequential incoming lot acceptance) with a well-defined minimum unacceptable shift $\\theta_1$: SPRT minimizes expected sample size at $\\theta_0$ and $\\theta_1$. Choose **O'Brien–Fleming group-sequential bounds** when maximum budget/duration $N_{\\max}$ must be capped rigidly in advance (such as a 25-run pilot campaign or multi-rig batch schedule) and reviews naturally occur in batches without risking an open-ended walk near the indifferent midpoint.
 </details>
 
 <details>
-<summary><strong>Self-Check Question 16.2 — Why Bonferroni Splits Alpha Too Conservatively Across Correlated Interim Looks</strong></summary>
+<summary><strong>Question 16.2:</strong> For $K = 5$ scheduled looks at overall $\\alpha = 0.05$, a Bonferroni correction sets each look cutoff at $\\alpha / 5 = 0.010$, requiring $\\lvert Z_k \\rvert \\ge 2.576$, whereas Pocock's exact constant cutoff is noticeably lower at $\\lvert Z_k \\rvert \\ge 2.413$ with nominal $p = 0.0158$. Why is Pocock able to use a smaller cutoff without exceeding $\\alpha = 0.05$?</summary>
 
-For $K = 5$ scheduled looks at overall $\\alpha = 0.05$, a Bonferroni correction sets each look cutoff at $\\alpha / 5 = 0.010$, requiring $\\lvert Z_k \\rvert \\ge 2.576$, whereas Pocock's exact constant cutoff is noticeably lower at $\\lvert Z_k \\rvert \\ge 2.413$ with nominal $p = 0.0158$. Why is Pocock able to use a smaller cutoff without exceeding $\\alpha = 0.05$?
-
-**Answer:** Consecutive cumulative test statistics $Z_1, \\dots, Z_5$ share overlapping earlier observations with positive correlation $\\mathrm{Corr}(Z_j, Z_k) = \\sqrt{j / k} > 0$. Bonferroni's union bound $\\sum_{k=1}^5 \\mathbb{P}(\\lvert Z_k \\rvert \\ge c)$ treats the 5 looks as disjoint worst-case events, double-counting paths that cross the boundary at Look 2 and stay above it at Looks 3–5. Integrating the exact correlated Brownian continuation density accounts for that positive overlap and recovers extra detection power.
+Consecutive cumulative test statistics $Z_1, \\dots, Z_5$ share overlapping earlier observations with positive correlation $\\mathrm{Corr}(Z_j, Z_k) = \\sqrt{j / k} > 0$. Bonferroni's union bound $\\sum_{k=1}^5 \\mathbb{P}(\\lvert Z_k \\rvert \\ge c)$ treats the 5 looks as disjoint worst-case events, double-counting paths that cross the boundary at Look 2 and stay above it at Looks 3–5. Integrating the exact correlated Brownian continuation density accounts for that positive overlap and recovers extra detection power.
 </details>"""
     ),
     md("## Exercises\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(EXERCISES["16_sequential_testing_sprt"], 1))),

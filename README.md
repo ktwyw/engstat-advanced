@@ -10,8 +10,8 @@
 [![book](https://github.com/ktwyw/engstat-advanced/actions/workflows/book.yml/badge.svg)](https://ktwyw.github.io/engstat-advanced/)
 [![tests](https://github.com/ktwyw/engstat-advanced/actions/workflows/tests.yml/badge.svg)](https://github.com/ktwyw/engstat-advanced/actions/workflows/tests.yml)
 [![notebooks](https://img.shields.io/badge/notebooks-16%20chapters%20%2B%2016%20solutions-007ec6)](#chapters-and-worked-solutions)
-[![validation](https://img.shields.io/badge/verified-193%2F193%20reference%20checks-brightgreen)](docs/VALIDATION.md)
-[![companion](https://img.shields.io/badge/Volume%20I-ktwyw%2Fengstat-5c2d91)](https://github.com/ktwyw/engstat)
+[![validation](https://img.shields.io/badge/verified-202%2F202%20reference%20checks-brightgreen)](docs/VALIDATION.md)
+[![companion](https://img.shields.io/badge/Volume%20I-ktwyw.github.io%2Fengstat-5c2d91)](https://ktwyw.github.io/engstat/)
 [![python](https://img.shields.io/badge/python-3.10%E2%80%933.14-blue)](pyproject.toml)
 [![code license](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 [![content license](https://img.shields.io/badge/text%20%26%20figures-CC%20BY%204.0-lightgrey)](DATA_LICENSE.md)
@@ -23,7 +23,7 @@
 |:-:|:-:|
 | [<img src="docs/images/mspc_ellipse.gif" width="410" alt="Animation of Hotelling T2 ellipse catching an off-diagonal drift missed by two separate univariate Shewhart limits">](https://ktwyw.github.io/engstat-advanced/notebooks/multivariate-spc)<br><sub><b>Why watching sensors one at a time fails (Chs. 02–03):</b> Correlated extruder pressure and torque live inside a tilted ellipse; an off-diagonal fault stays inside both separate &plusmn;3&sigma; walls while crossing Hotelling's <i>T</i><sup>2</sup> boundary.</sub> | [<img src="docs/images/degradation_rul.gif" width="410" alt="Animation of cyclic battery capacity-fade inspections narrowing Remaining Useful Life distribution">](https://ktwyw.github.io/engstat-advanced/notebooks/degradation-and-rul)<br><sub><b>Predicting lifetime before failure happens (Ch. 07):</b> As cyclic Li-ion capacity fade approaches the 20 % end-of-life threshold, each inspection updates and narrows Remaining Useful Life (RUL).</sub> |
 
-In Volume I ([**`engstat`**](https://github.com/ktwyw/engstat)), standard formulas assume measurements arrive **one variable at a time**, readings are **independent from sample to sample**, lifetimes are recorded **under normal service stress**, and decisions wait for a **fixed sample size $n$**.
+In Volume I ([**online textbook**](https://ktwyw.github.io/engstat/) · [**`engstat` repository**](https://github.com/ktwyw/engstat)), standard formulas assume measurements arrive **one variable at a time**, readings are **independent from sample to sample**, lifetimes are recorded **under normal service stress**, and decisions wait for a **fixed sample size $n$**.
 
 Real chemical reactors, polymer extruders, rheometers, battery cyclers, and corrosion inspections break all four assumptions. Volume II (**`engstat-advanced`**) picks up right where Volume I stops, keeping the **same clear, intuition-first teaching style**:
 
@@ -141,7 +141,7 @@ print(f"Grand mean ln(eta0) = {pool.grand_mean:.3f} (tau = {pool.tau_between:.3f
 | `04` | [Rheological Profile Monitoring and Change-Point Detection](notebooks/04_profiles_and_changepoints.ipynb) | [S04](solutions/04_solutions.ipynb) | Monitoring full Carreau–Yasuda $\eta(\dot\gamma)$ flow curves per batch, exact $O(N)$ PELT segmentation, and online BOCPD |
 | **Part&nbsp;II** | **Accelerated Life, Degradation & Repairable Systems** | | |
 | `05` | [Interval Censoring, Turnbull Survival & Competing Risks](notebooks/05_interval_censoring_competing_risks.ipynb) | [S05](solutions/05_solutions.ipynb) | Scheduled turnaround crack brackets, Turnbull EM curve, and competing sintering vs. weld-creep failure modes (CIF) |
-| `06` | [Accelerated Life Testing: Arrhenius, Eyring & Power Laws](notebooks/06_accelerated_life_testing.ipynb) | [S06](solutions/06_solutions.ipynb) | Nelson Class-B motor insulation (from $150\text{–}220$ $^\circ\mathrm{C}$ down to $130$ $^\circ\mathrm{C}$ service), activation energy $E_a$, and constant $\beta$ mechanism checks |
+| `06` | [Accelerated Life Testing: Arrhenius Thermal & Inverse-Power-Law Models](notebooks/06_accelerated_life_testing.ipynb) | [S06](solutions/06_solutions.ipynb) | Nelson Class-B motor insulation (from $150\text{–}220$ $^\circ\mathrm{C}$ down to $130$ $^\circ\mathrm{C}$ service), activation energy $E_a$, and constant $\beta$ mechanism checks |
 | `07` | [Degradation-Path Reliability and Remaining Useful Life](notebooks/07_degradation_and_rul.ipynb) | [S07](solutions/07_solutions.ipynb) | NMC Li-ion pouch-cell Gamma capacity fade and Wiener elastomer stiffening with live conditional RUL updating |
 | `08` | [Repairable Systems: Crow–AMSAA Processes and MCF](notebooks/08_repairable_systems.ipynb) | [S08](solutions/08_solutions.ipynb) | USS *Halfbeak* 71 engine failures (*Ascher's fallacy*), Laplace trend test, Nelson fleet MCF, and optimal overhaul age |
 | **Part&nbsp;III** | **Extreme Values, Structural Risk & Modern Screening** | | |
@@ -166,7 +166,7 @@ engstat-advanced/
 ├── notebooks/        # 16 executed 180-DPI chapter notebooks (.ipynb)
 ├── solutions/        # 16 executed 180-DPI worked-solution notebooks (.ipynb, 48 solved exercises)
 ├── src/engstat_adv/  # Lightweight NumPy/SciPy package (15 core modules + lazy plotting/viz + 11 datasets)
-├── docs/             # Study guide, plain-English glossary, theory derivations, validation report, 50 references
+├── docs/             # Study guide, plain-English glossary, theory derivations, validation report, 63 references
 ├── showcase/         # 200-DPI gallery & 130-DPI GIF generator (make_gallery.py)
 ├── tests/            # Unit, invariance/falsifiability, minimal-wheel, and 32-notebook GFM hygiene suites
 └── myst.yml          # 37-page Jupyter Book 2 online textbook configuration
@@ -187,7 +187,7 @@ pip install -e ".[dev,book]"     # plus pytest, ruff, statsmodels, and Jupyter B
 
 ## Companion Open Textbooks
 
-- **Volume I:** [`engstat`](https://github.com/ktwyw/engstat) — *Engineering Statistics in Python* (38 executed notebooks: exploratory summaries, intervals, bootstrap, hypothesis/equivalence tests, calibration, ANOVA, $2^k$ DOE, univariate SPC, Gauge R&R, lot sampling, right-censored Weibull, and GUM uncertainty).
+- **Volume I:** [*Engineering Statistics in Python* (Online Book)](https://ktwyw.github.io/engstat/) · [`engstat` Repository](https://github.com/ktwyw/engstat) — 38 executed notebooks covering exploratory summaries, intervals, bootstrap, hypothesis/equivalence tests, calibration, ANOVA, $2^k$ DOE, univariate SPC, Gauge R&R, lot sampling, right-censored Weibull, and GUM uncertainty.
 - **Specialized Statistics, Optimization & Error Analysis:** [`engdoe`](https://github.com/ktwyw/engdoe), [`engregress`](https://github.com/ktwyw/engregress), [`engstoch`](https://github.com/ktwyw/engstoch), [`engbayesopt`](https://github.com/ktwyw/engbayesopt), and [`error-analysis`](https://github.com/ktwyw/error-analysis).
 - **Numerical Methods & Engineering Mathematics:** [`numerical-methods-101`](https://github.com/ktwyw/numerical-methods-101), [`engmath`](https://github.com/ktwyw/engmath), and [`engnumeric`](https://github.com/ktwyw/engnumeric).
 - **Rheology & Complex Fluids Trilogies:** [`rheology-constitutive-laws`](https://github.com/ktwyw/rheology-constitutive-laws), [`rheometry-by-computing`](https://github.com/ktwyw/rheometry-by-computing), [`rheology-complex-fluids`](https://github.com/ktwyw/rheology-complex-fluids), [`computational-rheology-fundamentals`](https://github.com/ktwyw/computational-rheology-fundamentals), [`computational-rheology-applied`](https://github.com/ktwyw/computational-rheology-applied), and [`computational-rheology-advanced`](https://github.com/ktwyw/computational-rheology-advanced).
@@ -205,7 +205,7 @@ If you use this book or `engstat-advanced` in teaching or research, please cite 
 @software{Wang2026engstat_advanced,
   author  = {Wang, Yanwei},
   title   = {Advanced Engineering Statistics in Python --- Volume II},
-  version = {1.0.0},
+  version = {1.1.0},
   year    = {2026},
   url     = {https://github.com/ktwyw/engstat-advanced}
 }

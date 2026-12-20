@@ -94,6 +94,27 @@ def test_fit_interval_scale_invariance_extreme_units(dist_name: str):
     assert "Interval-Censored" in str(f_base)
 
 
+@pytest.mark.parametrize("dist_name", ["weibull", "lognorm"])
+def test_fit_interval_ultra_narrow_1e13_and_eager_where_overflow_safety(dist_name: str):
+    rng = np.random.default_rng(9191)
+    t_unc = np.exp(rng.normal(3.8, 0.48, size=55))
+    f_exact = censored.fit_interval(t_unc, t_unc, dist=dist_name)
+    f_narrow = censored.fit_interval(t_unc * (1.0 - 1e-13), t_unc * (1.0 + 1e-13), dist=dist_name)
+    assert f_narrow.n_interval == t_unc.size
+    for key in f_exact.params:
+        assert f_narrow.params[key] == pytest.approx(f_exact.params[key], rel=1e-6)
+        assert f_narrow.se[key] == pytest.approx(f_exact.se[key], rel=1e-3)
+
+    # Direct extreme-argument check on _log_sev_cdf and _log_sev_cdf_diff under -W error
+    w_ext = np.array([-1200.0, -750.0, -35.0, -1.0, 0.5, 10.0, 850.0, 1500.0])
+    l_cdf = censored._log_sev_cdf(w_ext)
+    assert np.all(np.isfinite(l_cdf))
+    w_lo = np.array([-900.0, -30.0, -2.0, 0.0, 5.0])
+    dw = np.array([1.0, 1e-13, 1e-13, 0.5, 900.0])
+    l_diff = censored._log_sev_cdf_diff(w_lo, w_lo + dw, dw=dw)
+    assert np.all(np.isfinite(l_diff))
+
+
 def test_fit_interval_asymptotic_consistency_on_periodic_inspections():
     rng = np.random.default_rng(777)
     t_true = stats.weibull_min.rvs(3.0, scale=100.0, size=400, random_state=rng)
@@ -503,14 +524,49 @@ def test_mcf_staggered_censoring_risk_sets():
     sys_events = [
         np.array([5.0, 15.0]),
         np.array([5.0, 20.0, 35.0]),
-        np.array([15.0, 30.0, 45.0]),
+        np.array([15.0, 30.0, 45.0, 48.0]),
     ]
     censor = np.array([18.0, 36.0, 50.0])
     res = repairable.mcf(sys_events, censor)
-    assert np.array_equal(res.n_at_risk, np.array([3, 3, 2, 2, 2, 1]))
-    expected_jumps = np.array([2.0 / 3.0, 2.0 / 3.0, 1.0 / 2.0, 1.0 / 2.0, 1.0 / 2.0, 1.0 / 1.0])
+    assert np.array_equal(res.n_at_risk, np.array([3, 3, 2, 2, 2, 1, 1]))
+    expected_jumps = np.array([2.0 / 3.0, 2.0 / 3.0, 1.0 / 2.0, 1.0 / 2.0, 1.0 / 2.0, 1.0 / 1.0, 1.0 / 1.0])
     assert np.allclose(res.mcf, np.cumsum(expected_jumps), rtol=1e-12)
+    # Single-survivor tail steps (n_at_risk == 1) add Poisson jump variance so SE grows strictly
+    assert res.se[-2] > res.se[-3]
+    assert res.se[-1] > res.se[-2]
+    assert np.all(res.ci_high > res.ci_low)
     assert np.all(res.ci_low > 0.0)
+
+    # Edge case where n_at_risk == 1 for all failure times (system 1 censored early with 0 events)
+    res_single_tail = repairable.mcf([np.array([], dtype=float), np.array([10.0, 20.0, 30.0])], [5.0, 40.0])
+    assert np.array_equal(res_single_tail.n_at_risk, np.array([1, 1, 1]))
+    assert np.allclose(res_single_tail.se, np.sqrt([1.0, 2.0, 3.0]), rtol=1e-12)
+    assert np.all(res_single_tail.ci_high > res_single_tail.ci_low)
+
+
+def test_crow_amsaa_beta_unbiased_tied_terminal_and_laplace_min_n():
+    assert repairable.CrowAMSAAResult is repairable.CrowAMSAAFit
+    # Tied terminal failures t == T contribute 0 to sum_log while m counts all events <= T
+    t_tied = np.array([10.0, 40.0, 100.0, 100.0])
+    sum_log = float(np.log(100.0 / 10.0) + np.log(100.0 / 40.0))
+    fit_ft = repairable.crow_amsaa(t_tied)
+    assert fit_ft.n_events == 4
+    assert fit_ft.beta == pytest.approx(4.0 / sum_log, rel=1e-13)
+    assert fit_ft.beta_unbiased == pytest.approx(2.0 / sum_log, rel=1e-13)
+
+    fit_tt = repairable.crow_amsaa(t_tied, end_time=100.0)
+    assert fit_tt.beta_unbiased == pytest.approx(3.0 / sum_log, rel=1e-13)
+
+    fit_m2_ft = repairable.crow_amsaa([10.0, 50.0])
+    assert np.isnan(fit_m2_ft.beta_unbiased)
+    fit_m2_tt = repairable.crow_amsaa([10.0, 50.0], end_time=80.0)
+    assert np.isfinite(fit_m2_tt.beta_unbiased)
+
+    # Failure-truncated Laplace requires m >= 3; time-truncated accepts m >= 2
+    with pytest.raises(ValueError, match="at least 3"):
+        repairable.laplace_trend_test([10.0, 25.0])
+    lap_m2_tt = repairable.laplace_trend_test([10.0, 25.0], end_time=50.0)
+    assert lap_m2_tt.n_events == 2
 
 
 # =============================================================================

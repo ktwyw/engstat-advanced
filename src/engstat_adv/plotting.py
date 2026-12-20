@@ -2,8 +2,8 @@
 
 Follows the flagship visual design of ``engstat``, ``engmath``, ``engdoe``, ``engnumeric``, and the
 Computational Rheology series: boxed four-spine axes (1.0 pt), inward major and minor ticks on all
-four sides, frameless legends, constrained layout, bold above-spine ``(a)``, ``(b)`` panel headers,
-at most two panels per row, and the 14-stop diverging palette adapted from Josey, S. A. et al.,
+four sides, translucent edgeless white legend frames, constrained layout, bold above-spine ``(a)``, ``(b)``
+panel headers, at most two panels per row, and the 14-stop diverging palette adapted from Josey, S. A. et al.,
 "Record-low Antarctic sea ice in 2023 increased ocean heat loss and storms", Nature 636, 635-639
 (2024), https://doi.org/10.1038/s41586-024-08368-y.
 """
@@ -95,6 +95,7 @@ __all__ = [
     "JOSEY_COLORS",
     "JOSEY_RGB",
     "LINE_CYCLE",
+    "STYLE_RCPARAMS",
     "figure",
     "palette",
     "panel_label",
@@ -102,6 +103,52 @@ __all__ = [
     "slope_triangle",
     "use_style",
 ]
+
+STYLE_RCPARAMS: dict[str, object] = {
+    "figure.dpi": 180,
+    "savefig.dpi": 200,
+    "figure.facecolor": "white",
+    "axes.facecolor": "white",
+    "savefig.facecolor": "white",
+    "figure.constrained_layout.use": True,
+    "figure.constrained_layout.w_pad": 0.08,
+    "figure.constrained_layout.h_pad": 0.08,
+    "figure.constrained_layout.wspace": 0.04,
+    "axes.prop_cycle": cycler(color=LINE_CYCLE),
+    "image.cmap": "josey2024",
+    "axes.grid": False,
+    "font.size": 9.5,
+    "axes.labelsize": 10,
+    "axes.titlesize": 9.8,
+    "axes.titlepad": 5.5,
+    "xtick.labelsize": 9,
+    "ytick.labelsize": 9,
+    "legend.fontsize": 8.2,
+    "legend.frameon": True,
+    "legend.facecolor": "#ffffff",
+    "legend.edgecolor": "none",
+    "legend.framealpha": 0.88,
+    "legend.borderaxespad": 0.60,
+    "legend.handlelength": 1.8,
+    "axes.spines.top": True,
+    "axes.spines.right": True,
+    "axes.spines.left": True,
+    "axes.spines.bottom": True,
+    "axes.linewidth": 1.0,
+    "lines.linewidth": 1.65,
+    "lines.markersize": 5,
+    "xtick.direction": "in",
+    "ytick.direction": "in",
+    "xtick.top": True,
+    "ytick.right": True,
+    "xtick.major.size": 4,
+    "ytick.major.size": 4,
+    "xtick.minor.size": 2,
+    "ytick.minor.size": 2,
+    "xtick.minor.visible": True,
+    "ytick.minor.visible": True,
+    "mathtext.fontset": "dejavusans",
+}
 
 
 def palette(n: int) -> list[str]:
@@ -118,50 +165,7 @@ def palette(n: int) -> list[str]:
 
 def use_style(dpi: int = 180) -> None:
     """Configure Matplotlib with boxed axes, inward 4-side ticks, constrained layout, and Josey 2024 colors."""
-    mpl.rcParams.update(
-        {
-            "figure.dpi": dpi,
-            "savefig.dpi": 200,
-            "figure.facecolor": "white",
-            "axes.facecolor": "white",
-            "savefig.facecolor": "white",
-            "figure.constrained_layout.use": True,
-            "figure.constrained_layout.w_pad": 0.08,
-            "figure.constrained_layout.h_pad": 0.08,
-            "figure.constrained_layout.wspace": 0.04,
-            "axes.prop_cycle": cycler(color=LINE_CYCLE),
-            "image.cmap": "josey2024",
-            "axes.grid": False,
-            "font.size": 9.5,
-            "axes.labelsize": 10,
-            "axes.titlesize": 9.8,
-            "axes.titlepad": 5.5,
-            "xtick.labelsize": 9,
-            "ytick.labelsize": 9,
-            "legend.fontsize": 8.2,
-            "legend.frameon": False,
-            "legend.borderaxespad": 0.60,
-            "legend.handlelength": 1.8,
-            "axes.spines.top": True,
-            "axes.spines.right": True,
-            "axes.spines.left": True,
-            "axes.spines.bottom": True,
-            "axes.linewidth": 1.0,
-            "lines.linewidth": 1.65,
-            "lines.markersize": 5,
-            "xtick.direction": "in",
-            "ytick.direction": "in",
-            "xtick.top": True,
-            "ytick.right": True,
-            "xtick.major.size": 4,
-            "ytick.major.size": 4,
-            "xtick.minor.size": 2,
-            "ytick.minor.size": 2,
-            "xtick.minor.visible": True,
-            "ytick.minor.visible": True,
-            "mathtext.fontset": "dejavusans",
-        }
-    )
+    mpl.rcParams.update({**STYLE_RCPARAMS, "figure.dpi": dpi})
 
 
 set_plot_style = use_style

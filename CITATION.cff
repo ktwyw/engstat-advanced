@@ -9,7 +9,7 @@ authors:
     email: wangyanwei@gmail.com
     orcid: "https://orcid.org/0000-0002-8488-9833"
     website: "https://research.nu.edu.kz/en/persons/yanwei-wang/"
-version: 1.0.0
+version: 1.1.0
 date-released: "2026-12-20"
 license:
   - MIT
@@ -33,7 +33,7 @@ abstract: >-
   NumPy/SciPy library covering autocorrelated and multivariate process monitoring (Hotelling T2,
   MEWMA, MCUSUM, PCA T2+Q fault reconstruction, rheological profile monitoring, PELT and Bayesian
   online change-point detection), accelerated life testing and degradation reliability (Turnbull
-  interval censoring, competing-risk CIF, Arrhenius/Eyring/IPL AFT models, Wiener/Gamma RUL, and
+  interval censoring, competing-risk CIF, Arrhenius thermal and inverse-power-law AFT models, Wiener/Gamma RUL, and
   Crow-AMSAA / Nelson MCF repairable fleets), extreme value and structural risk (GEV, Generalized
   Pareto pit upscaling, Nataf HL-RF FORM/SORM, Benjamini-Hochberg FDR, and jackknife+ conformal
   intervals), and Bayesian/sequential engineering decisions (zero-failure Weibayes planning,

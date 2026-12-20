@@ -164,6 +164,7 @@ def test_gfm_math_tone_and_display_width_hygiene():
             for ln in dm.group(1).splitlines():
                 s = ln.strip()
                 assert len(s) <= 115, f"{label}: wide display-math line ({len(s)} chars): {s!r}"
+                assert s != "=", f"{label}: lone '=' line inside $$...$$ triggers CommonMark Setext heading"
                 assert not re.match(r"^[+\-*]\s", s), (
                     f"{label}: display-math line starts with list marker {s[:20]!r}; prefix with '{{}}'"
                 )
@@ -211,11 +212,12 @@ def test_gfm_math_tone_and_display_width_hygiene():
                 check_md_block(f"{path.name}[{idx}]", cell.source)
 
 
-def test_myst_toc_visuals_and_author_metadata():
+def test_myst_toc_visuals_links_and_author_metadata():
     yaml = pytest.importorskip("yaml")
     import engstat_adv
 
-    assert engstat_adv.__version__ == "1.0.0"
+    ver = "1.1.0"
+    assert engstat_adv.__version__ == ver
 
     myst = yaml.safe_load((ROOT / "myst.yml").read_text(encoding="utf-8"))
     proj = myst["project"]
@@ -255,6 +257,35 @@ def test_myst_toc_visuals_and_author_metadata():
         assert p.exists() and p.stat().st_size > 10_000, f"Missing or empty asset: {img}"
 
     cff = yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))
-    assert str(cff["version"]) == "1.0.0"
+    assert str(cff["version"]) == ver
     assert cff["license"] == ["MIT", "CC-BY-4.0"]
     assert "School of Engineering, Nazarbayev University" in cff["authors"][0]["affiliation"]
+
+    assert f"v{ver}" in (ROOT / "DATA_LICENSE.md").read_text(encoding="utf-8")
+    assert f'version = "{ver}"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert ver in (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+
+    # Verify all relative Markdown file links resolve cleanly on disk
+    link_re = re.compile(r"(?<!!)\[[^\]]+\]\(([^)]+)\)")
+    md_sources = [
+        ROOT / "README.md",
+        ROOT / "DATA_LICENSE.md",
+        ROOT / "CHANGELOG.md",
+        ROOT / "CONTRIBUTING.md",
+        ROOT / "notebooks" / "README.md",
+        ROOT / "solutions" / "README.md",
+        ROOT / "showcase" / "README.md",
+        ROOT / "docs" / "intro.md",
+        ROOT / "docs" / "notation.md",
+        ROOT / "docs" / "THEORY.md",
+        ROOT / "docs" / "references.md",
+    ]
+    for md_file in md_sources:
+        raw_no_code = re.sub(r"```.*?```", "", md_file.read_text(encoding="utf-8"), flags=re.S)
+        raw_no_code = re.sub(r"\$\$.*?\$\$", "", raw_no_code, flags=re.S)
+        for m in link_re.finditer(raw_no_code):
+            target = m.group(1).strip().split()[0].split("#")[0]
+            if not target or target.startswith(("http://", "https://", "mailto:")):
+                continue
+            resolved = (md_file.parent / target).resolve()
+            assert resolved.exists(), f"{md_file.relative_to(ROOT)}: broken relative link {m.group(1)!r}"

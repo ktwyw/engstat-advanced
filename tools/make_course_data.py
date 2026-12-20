@@ -160,7 +160,7 @@ def build_synthetic() -> None:
     # 3 latent physical factors: z0 = feed throughput, z1 = melt thermal level, z2 = resin Mw fluctuation
     Z = rng6.normal(0.0, 1.0, (n_tot, 3))
     # Fault 1 (rows 160..189): die screen-pack clogging raises head pressure & torque out of physical balance
-    # Fault 2 (rows 190..219): Zone-3 barrel thermocouple positive drift (+3.8 degC on sensor 2 only)
+    # Fault 2 (rows 190..219): Zone-3 barrel thermocouple positive drift (+3.6 degC on Zone 3 (index 2))
     # 8 sensors: [T_zone1_c, T_zone2_c, T_zone3_c, T_melt_c, screw_rpm, torque_nm, die_pressure_mpa, slit_eta_pas]
     means_ext = np.array([185.0, 200.0, 212.0, 215.0, 65.0, 142.0, 14.8, 620.0])
     L_mat = np.array(

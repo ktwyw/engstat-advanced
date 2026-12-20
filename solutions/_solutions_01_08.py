@@ -99,6 +99,13 @@ plotting.panel_label(ax2, "(b)", "False-alarm inflation vs. AR(1) filter")
 plt.show()'''
             ),
             md(
+                "**How to Read the Figure:** Panel (a) compares the empirical moving-range spread ratio "
+                "$\\hat\\sigma_{\\mathrm{MR}} / \\sigma_X$ (cobalt circles) against the exact analytical curve "
+                "$\\sqrt{1 - \\phi_1}$ (dashed charcoal line), showing progressive downward bias from $1.00$ at "
+                "$\\phi_1 = 0$ down to $0.32$ at $\\phi_1 = 0.9$. Panel (b) tracks the resulting in-control "
+                "false-alarm percentage: the naive raw I-MR chart (crimson squares) climbs past $30$ % false "
+                "alarms as $\\phi_1$ approaches $0.9$, whereas the whitened $\\mathrm{AR}(1)$ innovation chart "
+                "(cobalt circles) holds flat near the nominal $0.27$ % $3\\sigma$ reference line.\n\n"
                 "**Engineering Takeaway:**\n\n"
                 "At $\\phi_1 = 0.9$ (typical of a CSTR sampled ten times per mean residence time), consecutive "
                 "concentration readings barely move from step to step, so $\\overline{\\mathrm{MR}} / d_2(2)$ "
@@ -353,7 +360,7 @@ ax1.set_ylim(1640.0, 2900.0)
 ax1.legend(loc="lower right", fontsize=7.6)
 plotting.panel_label(ax1, "(a)", "Geometry of correlation breakdown")
 
-labels = ["Thickness\n3-sigma", "Modulus\n3-sigma", "Univariate\nunion", "Hotelling\nT2"]
+labels = ["Thickness\n3-sigma", "Modulus\n3-sigma", "Univariate\nunion", "Hotelling\n$T^2$"]
 rates = [rate_u1, rate_u2, rate_union, rate_t2]
 bar_cols = [plotting.COLORS["cerulean"], plotting.COLORS["cerulean"], plotting.COLORS["coral"], plotting.COLORS["crimson"]]
 ax2.bar(np.arange(4), rates, color=bar_cols, width=0.58)
@@ -365,6 +372,13 @@ plotting.panel_label(ax2, "(b)", "Power on (+1.8s, -1.8s) shift")
 plt.show()'''
             ),
             md(
+                "**How to Read the Figure:** Panel (a) plots 350 baseline polymer-film rolls (cobalt dots) "
+                "inside the tilted Hotelling $T^2$ ellipse (solid indigo contour) alongside 350 off-correlation "
+                "upset rolls shifted by $(+1.8\\sigma_1, -1.8\\sigma_2)$ (crimson dots): nearly the entire "
+                "crimson cloud hides inside the dashed univariate $\\pm 3s$ acceptance rectangle while sitting "
+                "far outside the narrow minor axis of the $T^2$ ellipse. Panel (b) compares shift-detection "
+                "power across 10 000 simulated rolls, contrasting single-chart power below $13$ % and combined "
+                "univariate power of $23.2$ % against $99.9$ % detection on Hotelling's $T^2$ chart.\n\n"
                 "**Engineering Takeaway:**\n\n"
                 "Separate univariate charts miss more than three out of four defective film rolls, catching only "
                 "$23.2$ % jointly because $+1.8\\sigma$ and ${-1.8}\\sigma$ sit well inside each marginal "
@@ -600,11 +614,18 @@ for ax in (ax1, ax2):
 ax1.set_ylim(0.0, 16.5)
 ax2.set_yscale("log")
 ax2.set_ylim(8e-3, 6.5)
-plotting.panel_label(ax1, "(a)", "Latent-subspace Hotelling T2")
-plotting.panel_label(ax2, "(b)", "Residual Q (SPE) fault detector")
+plotting.panel_label(ax1, "(a)", r"Latent-subspace Hotelling $T^2$")
+plotting.panel_label(ax2, "(b)", r"Residual $Q$ (SPE) fault detector")
 plt.show()'''
             ),
             md(
+                "**How to Read the Figure:** Panel (a) traces the 3-component latent-subspace Hotelling $T^2$ "
+                "statistic across all 220 extruder runs (dotted vertical dividers mark screen-pack clogging at "
+                "run 161 and Zone-3 thermocouple drift at run 191), staying below $\\mathrm{UCL} = 11.95$ across "
+                "both fault regimes. Panel (b) plots the orthogonal residual $Q$ (SPE) on a logarithmic axis: "
+                "$Q$ remains quiet below $Q_{\\mathrm{UCL}} = 0.303$ throughout runs 1–160, ramps steadily above "
+                "the dashed crimson limit during progressive screen clogging (runs 161–190), and jumps immediately "
+                "above $1.0$ across every Zone-3 thermocouple drift run (runs 191–220).\n\n"
                 "**Engineering Takeaway:**\n\n"
                 "Three principal components capture $98.8$ % of normal 8-sensor extruder variance, leaving a "
                 "tight residual threshold $Q_{\\mathrm{UCL}} = 0.303$. Because both progressive screen-pack clogging "
@@ -841,10 +862,18 @@ ax2.set_yscale("log")
 ax2.set_xlabel("Dispersion batch number (-)")
 ax2.set_ylabel(r"Basis coefficient $T^2$ (-)")
 ax2.legend(loc="upper left", fontsize=7.8)
-plotting.panel_label(ax2, "(b)", "Orthonormal basis T2 chart")
+plotting.panel_label(ax2, "(b)", r"Orthonormal basis $T^2$ chart")
 plt.show()'''
             ),
             md(
+                "**How to Read the Figure:** Panel (a) overlays all 28 steady-shear Carreau–Yasuda viscosity "
+                "curves $\\eta(\\dot\\gamma)$ on log-log axes: batches 23–25 (cobalt circles, elevated $M_w$ grade) "
+                "lift the low-shear plateau while converging onto the pale-sky baseline bundle at high shear, "
+                "whereas batches 26–28 (crimson squares, broadened MWD) match the baseline low-shear plateau "
+                "while diverging upward at high shear rates. Panel (b) plots the quadratic Legendre–QR profile "
+                "coefficient $T^2$ on a logarithmic vertical scale, holding all 22 baseline batches quietly "
+                "below the dashed Phase II $F$ limit while flagging all 6 shifted batches (crimson circles) by "
+                "nearly an order of magnitude.\n\n"
                 "**Engineering Takeaway:**\n\n"
                 "Notice in Panel (a) that batches `26`–`28` (`broad_mwd_shift`) overlap the in-control bundle "
                 "near $\\dot\\gamma = 0.05$ $\\mathrm{s}^{-1}$, so a low-shear zero-shear viscosity spec would pass "
@@ -1126,6 +1155,14 @@ plotting.panel_label(ax2, "(b)", "Monte Carlo B10 bias (+/-1 SD)")
 plt.show()'''
             ),
             md(
+                "**How to Read the Figure:** Panel (a) compares survival curves on a single 200-seal turnaround "
+                "dataset inspected every $300$ h: Turnbull's nonparametric EM staircase (pale-sky steps) and "
+                "exact interval-censored Weibull MLE (solid cobalt curve) track the true Weibull survival curve "
+                "(dashed charcoal) closely, whereas right-endpoint discovery substitution (dotted crimson) shifts "
+                "survival artificially rightward. Panel (b) summarizes $B_{10}$ seal-life estimates with $\\pm 1$ SD "
+                "error bars across 24 Monte Carlo trials against the true $505$ h dashed reference line, showing "
+                "substantial upward bias under right-endpoint substitution versus unbiased recovery under "
+                "interval-censored MLE.\n\n"
                 "**Engineering Takeaway:**\n\n"
                 "Right-endpoint substitution systematically shifts every failure to the end of its $300$ h "
                 "inspection window, inflating $\\hat\\beta$ to $3.01$ and overstating $B_{10}$ seal life by "
@@ -1269,10 +1306,10 @@ assert np.allclose(mass_em, tb_pkg.mass, atol=1e-7)'''
 }
 
 # ---------------------------------------------------------------------------
-# 06 · Accelerated Life Testing: Arrhenius, Eyring & Power Laws
+# 06 · Accelerated Life Testing: Arrhenius Thermal & Inverse-Power-Law Models
 # ---------------------------------------------------------------------------
 SOLUTIONS_01_08["06_accelerated_life_testing"] = {
-    "title": "06 · Accelerated Life Testing: Arrhenius, Eyring & Power Laws",
+    "title": "06 · Accelerated Life Testing: Arrhenius Thermal & Inverse-Power-Law Models",
     "imports": [
         "from scipy import optimize",
         "from engstat_adv import alt, datasets",
@@ -1348,7 +1385,7 @@ ax1.set_yscale("log")
 ax1.set_xlabel(r"Inverse temperature $1000 / T_{\mathrm{K}}$ ($\mathrm{K}^{-1}$)")
 ax1.set_ylabel("Insulation life (h)")
 ax1.legend(loc="upper left", fontsize=7.5)
-plotting.panel_label(ax1, "(a)", "Arrhenius extrapolation to 130 degC")
+plotting.panel_label(ax1, "(a)", r"Arrhenius extrapolation to $130\ ^\circ\mathrm{C}$")
 
 y_pos = np.array([0, 1])
 b10_pts = np.array([pred_ln.b_life, pred_wb.b_life]) / 1000.0
@@ -1362,10 +1399,18 @@ ax2.set_xscale("log")
 ax2.set_xlabel(r"Projected life at $130^\circ\mathrm{C}$ ($\times 10^3$ h)")
 ax2.set_ylim(-0.6, 1.6)
 ax2.legend(loc="lower right", fontsize=7.8)
-plotting.panel_label(ax2, "(b)", "Projected life at 130 degC")
+plotting.panel_label(ax2, "(b)", r"Projected life at $130\ ^\circ\mathrm{C}$")
 plt.show()'''
             ),
             md(
+                "**How to Read the Figure:** Panel (a) plots all 40 Class-B motorette specimens against "
+                "reciprocal absolute temperature $1000 / T_{\\mathrm{K}}$ on a logarithmic lifetime axis "
+                "(crimson circles mark exact failures at $170\\text{–}220$ $^\\circ\\mathrm{C}$; open cobalt "
+                "triangles mark right-censored survivors including all 10 units at $150$ $^\\circ\\mathrm{C}$, "
+                "$8064$ h), projecting lognormal $B_{50}$, lognormal $B_{10}$, and Weibull $B_{10}$ lines "
+                "out to the dotted $130$ $^\\circ\\mathrm{C}$ service line. Panel (b) compares the extrapolated "
+                "$130$ $^\\circ\\mathrm{C}$ $B_{10}$ point estimates and 95 % delta-method confidence bars "
+                "(cobalt circles) alongside median $B_{50}$ lives (crimson squares) for both AFT families.\n\n"
                 "**Engineering Takeaway:**\n\n"
                 "Both AFT distributions yield consistent thermal activation energies of $E_a = 0.855$ eV for lognormal "
                 "and $0.838$ eV for Weibull (typical of ester/varnish oxidation), with Weibull achieving a lower "
@@ -1628,6 +1673,13 @@ plotting.panel_label(ax2, "(b)", "Cell 1 RUL uncertainty narrowing")
 plt.show()'''
             ),
             md(
+                "**How to Read the Figure:** Panel (a) displays the monotone capacity-fade trajectories of all "
+                "16 NMC Li-ion pouch cells through cycle 500 against the dashed crimson $20$ % end-of-life "
+                "threshold, highlighting monitored Cell 1 (bold cobalt circles) while 15 of the 16 cells remain "
+                "unfailed below threshold. Panel (b) overlays Cell 1's conditional Gamma-process Remaining Useful "
+                "Life probability density updated at cycles 150 (indigo), 300 (cerulean), and 450 (crimson), "
+                "showing the distribution translating leftward and narrowing sharply as remaining degradation "
+                "margin shrinks.\n\n"
                 "**Engineering Takeaway:**\n\n"
                 "Even though 15 of the 16 cells in the qualification lot have not yet crossed $20$ % capacity fade by "
                 "cycle 500, increment MLE extracts $160$ informative 50-cycle fade steps to pin down fleet "
@@ -1885,6 +1937,13 @@ plotting.panel_label(ax2, "(b)", "Late-life ROCOF escalation")
 plt.show()'''
             ),
             md(
+                "**How to Read the Figure:** Panel (a) plots the 71 cumulative unscheduled breakdowns of the "
+                "USS *Halfbeak* main propulsion diesel engine (charcoal step staircase up to the dotted "
+                "$25.518$ kh observation horizon) and extends a $5000$ h forecast to $30.5$ kh: the Crow–AMSAA "
+                "power-law fit with $\\hat\\beta = 2.68$ (solid crimson curve) tracks the accelerating late-life "
+                "bend closely, whereas the naive i.i.d. renewal line (dashed cobalt) misses the curvature "
+                "entirely. Panel (b) contrasts the rising Crow–AMSAA instantaneous failure intensity $\\hat\\rho(t)$ "
+                "against the flat $2.78$ failures per $1000$ h constant rate implied by sorting inter-failure gaps.\n\n"
                 "**Engineering Takeaway:**\n\n"
                 "Early in life (below 10 000 h), the USS *Halfbeak* engine averaged over $1000$ h between failures, "
                 "whereas by 25 518 h failures were arriving every $134.4$ h at $7.44$ failures per 1000 h. "

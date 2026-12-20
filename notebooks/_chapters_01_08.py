@@ -14,7 +14,7 @@ _CH01 = [
         + "\n\n"
         """# 01 · Autocorrelated Process Streams and Innovation Charts
 
-**Prerequisites:** Univariate Shewhart individuals and moving-range charts, sample mean and variance, first-order linear differential balances | **Estimated Study Time:** 60 min
+**Prerequisites:** [Volume I Ch. 03 (Confidence Intervals)](https://ktwyw.github.io/engstat/notebooks/confidence-and-tolerance-intervals), [Volume I Ch. 11 (Shewhart & EWMA Control Charts)](https://ktwyw.github.io/engstat/notebooks/spc-and-capability), first-order linear differential balances | **Estimated Study Time:** 60 min
 
 An online infrared analyzer samples outlet reactant conversion every $\\Delta t = 2$ min on a continuous stirred-tank reactor (`cstr_autocorr`, synthetic teaching dataset, $N = 240$ readings) whose mean hydraulic residence time is $\\tau \\approx 6.1$ min. Because fluid elements remain inside the vessel across several sampling intervals, consecutive conversion readings inherit strong residence-time memory with lag-1 autocorrelation $\\phi_1 = \\exp(-\\Delta t / \\tau) \\approx 0.72$. When a process engineer applies an elementary Shewhart individuals and moving-range chart that assumes independent, identically distributed readings, two failures occur at once:
 
@@ -37,7 +37,9 @@ An online infrared analyzer samples outlet reactant conversion every $\\Delta t 
 
 ### 1. Sample Autocorrelation and Bartlett Large-Lag Uncertainty
 
-Consider a weakly stationary process stream $X_1, X_2, \\dots, X_n$ fluctuating around process mean $\\mu$ with marginal variance $\\sigma_X^2$. To quantify how strongly a deviation at sample $t - k$ persists $k$ sampling intervals later, we form the sample autocorrelation $\\hat r_k$. In the equation below, the numerator sums the lagged cross-products of deviations $(x_t - \\bar x)(x_{t-k} - \\bar x)$ over the $n - k$ overlapping pairs, while the denominator normalizes by the total sum of squared deviations across all $n$ readings so that the resulting Toeplitz correlation matrix remains strictly positive-semidefinite at every sample size $n$. Bartlett's large-lag variance approximation shows that once correlations beyond lag $q$ vanish, the standard error of $\\hat r_k$ grows with the cumulative squared correlations at shorter lags and decays as $1 / \\sqrt{n}$:
+Consider a weakly stationary process stream $X_1, X_2, \\dots, X_n$ fluctuating around steady-state mean $\\mu$ with marginal variance $\\sigma_X^2$. Whenever a tank, furnace, or distillation column is sampled faster than its physical holdup time, a positive excursion at tick $t - k$ tends to be followed by another positive excursion $k$ ticks later.
+
+To measure that persistence without creating ill-conditioned matrices, we form the sample autocorrelation $\\hat r_k$: the numerator sums lagged deviation cross-products $(x_t - \\bar x)(x_{t-k} - \\bar x)$ over the $n - k$ overlapping pairs, while the denominator divides by the *total* sum of squared deviations across all $n$ readings so the resulting Toeplitz correlation matrix stays positive-semidefinite at every sample size. Once true correlations vanish beyond lag $q$, Bartlett's (1946) large-lag formula shows how the standard error of $\\hat r_k$ accumulates earlier squared correlations and decays as $1 / \\sqrt{n}$:
 
 $$
 \\hat r_k = \\frac{\\sum_{t=k+1}^{n} (x_t - \\bar x)(x_{t-k} - \\bar x)}{\\sum_{t=1}^{n} (x_t - \\bar x)^2},
@@ -47,7 +49,9 @@ $$
 
 ### 2. Residence-Time Memory, Moving-Range Bias, and Effective Sample Size
 
-Linearizing a first-order isothermal CSTR species balance around steady-state conversion $\\mu$ under white feed-disturbance shocks $e_t \\sim \\mathcal{N}(0, \\sigma_e^2)$ sampled every $\\Delta t$ yields a first-order autoregressive process, denoted AR(1). Here $\\phi_1 \\in (-1, 1)$ is the dimensionless carryover fraction from the preceding sample, $\\sigma_e^2$ is the variance of the fresh disturbance entering during one interval, and accumulating past shocks geometrically produces marginal process variance $\\sigma_X^2 = \\sigma_e^2 / (1 - \\phi_1^2)$. Because consecutive differences satisfy $\\mathrm{Var}(X_t - X_{t-1}) = 2\\sigma_X^2(1 - \\phi_1)$ rather than the independent-sample value $2\\sigma_X^2$, the expected span-2 moving range shrinks by $\\sqrt{1 - \\phi_1}$. Conversely, summing all pairwise covariances inside a block average $\\bar X_n$ inflates its variance by $(1 + \\phi_1)/(1 - \\phi_1)$, reducing $n$ raw measurements to $n_{\\mathrm{eff}}$ effective independent observations:
+Linearizing a first-order isothermal CSTR species balance around steady-state conversion $\\mu$ under white feed-disturbance shocks $e_t \\sim \\mathcal{N}(0, \\sigma_e^2)$ sampled every $\\Delta t$ produces a first-order autoregressive stream, denoted $\\mathrm{AR}(1)$. Each reading carries over fraction $\\phi_1 \\in (-1, 1)$ of the previous deviation plus fresh disturbance $e_t$, so geometric accumulation of past shocks raises marginal process variance to $\\sigma_X^2 = \\sigma_e^2 / (1 - \\phi_1^2)$.
+
+Positive carryover pulls short-term and long-term spreads in opposite directions in the three formulas below. Consecutive differences satisfy $\\mathrm{Var}(X_t - X_{t-1}) = 2\\sigma_X^2(1 - \\phi_1)$ rather than $2\\sigma_X^2$, shrinking the expected span-2 moving range by $\\sqrt{1 - \\phi_1}$; conversely, positive pairwise covariances inflate the variance of a block average $\\bar X_n$ by $(1 + \\phi_1)/(1 - \\phi_1)$, reducing $n$ raw measurements to $n_{\\mathrm{eff}}$ effective independent observations:
 
 $$
 X_t - \\mu = \\phi_1 (X_{t-1} - \\mu) + e_t, \\qquad
@@ -55,9 +59,11 @@ X_t - \\mu = \\phi_1 (X_{t-1} - \\mu) + e_t, \\qquad
 n_{\\mathrm{eff}} = n\\,\\frac{1 - \\phi_1}{1 + \\phi_1}.
 $$
 
-### 3. AR(p) One-Step Innovation Residuals and Step-Shift Attenuation
+### 3. $\\mathrm{AR}(p)$ One-Step Innovation Residuals and Step-Shift Attenuation
 
-Rather than plotting raw correlated measurements $X_t$ directly on a Shewhart chart, an **innovation control chart** subtracts the causal one-step-ahead linear forecast $\\hat X_{t \\mid t-1}$ predicted from the previous $p$ readings. When the fitted order $p$ autoregressive model matches the baseline dynamics, the resulting innovation residuals $\\hat e_t$ recover serial independence with zero mean and constant spread $\\sigma_e$. Notice how a sustained step shift of size $\\Delta\\mu$ behaves on an AR(1) residual stream: at the exact onset sample $t^{\\ast}$ of an abrupt jump, the expected innovation equals the full step $\\Delta\\mu$, whereas on subsequent samples $t > t^{\\ast}$ the lagged reading $X_{t-1}$ has also shifted by $\\Delta\\mu$, attenuating the steady-state innovation mean to $(1 - \\phi_1)\\Delta\\mu$:
+Rather than plotting raw correlated measurements $X_t$ directly on a Shewhart chart, an **innovation control chart** subtracts the causal one-step-ahead linear forecast $\\hat X_{t \\mid t-1}$ predicted from the previous $p$ readings (Montgomery & Mastrangelo 1991). When the fitted order $p$ model matches baseline residence-time dynamics, only the fresh, serially independent shock $\\hat e_t$ remains.
+
+Notice in the piecewise expectation below how a sustained step shift of size $\\Delta\\mu$ appears in an $\\mathrm{AR}(1)$ innovation stream: at the exact onset tick $t^{\\ast}$ of an abrupt jump, the lagged reading has not yet moved so the expected innovation equals the full step $\\Delta\\mu$, whereas on subsequent ticks $t > t^{\\ast}$ the lagged reading $X_{t-1}$ has also shifted by $\\Delta\\mu$, attenuating the steady-state innovation mean to $(1 - \\phi_1)\\Delta\\mu$:
 
 $$
 \\hat e_t = x_t - \\hat\\mu - \\sum_{j=1}^{p} \\hat\\phi_j (x_{t-j} - \\hat\\mu),
@@ -87,7 +93,7 @@ To inspect how `engstat_adv.autocorr` turns raw telemetry into a calibrated inno
 
 1. Center the baseline stream around $\\hat\\mu$ and normalize lag $k$ dot products by the full lag-0 sum of squares $c_0 = \\sum_{t=1}^{n} u_t^2$.
 2. Evaluate $n_{\\mathrm{eff}} = n(1 - \\hat r_1)/(1 + \\hat r_1)$ from the sample lag-1 correlation.
-3. Estimate the stationary Burg reflection coefficient $\\hat\\phi_1 = 2\\mathbf{f}^{\\mathsf{T}}\\mathbf{b} / (\\lVert\\mathbf{f}\\rVert^2 + \\lVert\\mathbf{b}\\rVert^2)$ (guaranteed strictly inside $(-1, 1)$ regardless of finite-sample boundary effects), compute causal one-step-ahead forecasts across all $240$ samples, and scale the $3\\sigma$ innovation limits from the baseline innovation moving range $\\overline{\\mathrm{MR}}\\mathstrut_e / d_2(2)$.
+3. Estimate the stationary Burg reflection coefficient $\\hat\\phi_1 = 2\\mathbf{f}^{\\mathsf{T}}\\mathbf{b} / (\\lVert\\mathbf{f}\\rVert^2 + \\lVert\\mathbf{b}\\rVert^2)$ (guaranteed strictly inside $(-1, 1)$ regardless of finite-sample boundary effects), compute causal one-step-ahead forecasts across all $240$ samples (standardizing the $t = 0$ startup deviation by $\\sqrt{1 - \\hat\\phi_1^2}$ so its variance matches $\\sigma_e^2$ at step zero), and scale the $3\\sigma$ innovation limits from the baseline innovation moving range $\\overline{\\mathrm{MR}}\\mathstrut_e / d_2(2)$.
 
 > **Common Pitfalls and Watch-Outs:**
 > - **Unbiased lag denominator traps:** Dividing the lag $k$ cross-product by $n - k$ instead of $n$ can yield sample correlation matrices with negative eigenvalues at large lags, causing Levinson–Durbin and Yule–Walker linear solves to blow up. Always divide by $n$ (using $c_0 = \\mathbf{u}^{\\mathsf{T}}\\mathbf{u}$ in the denominator).
@@ -95,7 +101,8 @@ To inspect how `engstat_adv.autocorr` turns raw telemetry into a calibrated inno
 > - **Overlooking steady-state residual attenuation:** Because $\\mathbb{E}[\\hat e_t] = (1 - \\phi_1)\\Delta\\mu$ for $t > t^{\\ast}$, a moderate step shift of ${-1.8\\sigma_X}$ at $\\phi_1 \\approx 0.66$ produces steady-state innovations near ${-0.95\\sigma_e}$ that can sit inside $\\pm 3\\sigma_e$ Shewhart limits unless supplemented by an EWMA or CUSUM accumulator on $\\hat e_t$."""
     ),
     code(
-        r"""cstr = datasets.load("cstr_autocorr")
+        r"""# Load synthetic CSTR residence-time stream [SYNTHETIC TEACHING DATASET]
+cstr = datasets.load("cstr_autocorr")
 conv = cstr["conversion_pct"]
 n_base = 160
 x_base = conv[:n_base]
@@ -114,6 +121,7 @@ fitted_manual = np.empty_like(conv)
 fitted_manual[0] = mu_hat
 fitted_manual[1:] = mu_hat + phi1_manual * (conv[:-1] - mu_hat)
 resid_manual = conv - fitted_manual
+resid_manual[0] *= np.sqrt(1.0 - phi1_manual**2)
 
 # 3. Baseline innovation moving-range 3-sigma limits vs. engstat_adv
 d2_mr2 = 2.0 / np.sqrt(np.pi)
@@ -141,7 +149,7 @@ print(rc_pkg.summary())"""
 
 ### Case Study 1.1 — Eliminating Residence-Time False Alarms and Detecting Catalyst Deactivation
 
-In `cstr_autocorr` (Tier 2 synthetic recovery dataset generated with true baseline mean $88.50$ %, $\\phi_1 = 0.72$, innovation spread $\\sigma_e = 0.35$ %, and an abrupt catalyst-deactivation step drop to $87.60$ % starting at sample $161$, time $322$ min), we compare the raw naive moving-range individuals chart against the AR(1) innovation chart paired with an EWMA accumulator (with $\\lambda = 0.20$ smoothing) applied to the whitened innovations."""
+In `cstr_autocorr` (physics-grounded synthetic benchmark generated with true baseline mean $88.50$ %, $\\phi_1 = 0.72$, innovation spread $\\sigma_e = 0.35$ %, and an abrupt catalyst-deactivation step drop to $87.60$ % starting at sample $161$, time $322$ min), we compare the raw naive moving-range individuals chart against the $\\mathrm{AR}(1)$ innovation chart paired with an EWMA accumulator at smoothing weight $\\lambda = 0.20$ applied to the whitened innovations."""
     ),
     code(
         r"""samples = cstr["sample"]
@@ -213,8 +221,8 @@ print(f"Post-shift mean AR(1) innovation (samples 161..240): {np.mean(rc_pkg.res
     ),
     md(
         """**How to Read Figure 1.1:**
-- **Panel (a)** plots the raw CSTR outlet conversion stream (`cstr_autocorr`, Tier 2 synthetic recovery dataset; vertical dotted line marks the catalyst-deactivation shift between samples $160$ and $161$ at $321$ min). Because $\\hat\\phi_1 = 0.6607$ shrinks adjacent differences, the naive moving-range estimator computes $\\hat\\sigma_{\\mathrm{MR}} = 0.3041$ % instead of the true baseline spread $0.5050$ %, squeezing the dashed crimson limits to $[87.51, 89.34]$ % and triggering $13$ crimson false-alarm markers during steady baseline operation.
-- **Panel (b)** plots the whitened one-step AR(1) innovations $\\hat e_t$ (pale sky trace) inside their $\\pm 3\\hat\\sigma_e = \\pm 1.030$ % Shewhart bands (dashed cerulean, producing only $1$ isolated baseline excursion across $160$ points), overlaid with the $\\lambda = 0.20$ innovation EWMA $z_t$ (bold cobalt curve) and its exact finite-sample $\\pm 3\\sigma$ envelope (dashed crimson). After sample $160$, $(1 - \\hat\\phi_1)\\Delta\\mu$ attenuation shifts the innovation mean to ${-0.331}$ %; the innovation EWMA experiences $0$ baseline false alarms and crosses the lower limit cleanly at sample $167$ (just $14$ min after catalyst deactivation begins).
+- **Panel (a)** plots the raw CSTR outlet conversion stream (`cstr_autocorr`, physics-grounded synthetic benchmark; vertical dotted line marks the catalyst-deactivation shift between samples $160$ and $161$ at $321$ min). Because $\\hat\\phi_1 = 0.6607$ shrinks adjacent differences, the naive moving-range estimator computes $\\hat\\sigma_{\\mathrm{MR}} = 0.3041$ % instead of the true baseline spread $0.5050$ %, squeezing the dashed crimson limits to $[87.51, 89.34]$ % and triggering $13$ crimson false-alarm markers during steady baseline operation.
+- **Panel (b)** plots the whitened one-step $\\mathrm{AR}(1)$ innovations $\\hat e_t$ (pale sky trace) inside their $\\pm 3\\hat\\sigma_e = \\pm 1.030$ % Shewhart bands (dashed cerulean, producing only $1$ isolated baseline excursion across $160$ points), overlaid with the $\\lambda = 0.20$ innovation EWMA $z_t$ (bold cobalt curve) and its exact finite-sample $\\pm 3\\sigma$ envelope (dashed crimson). After sample $160$, $(1 - \\hat\\phi_1)\\Delta\\mu$ attenuation shifts the innovation mean to ${-0.331}$ %; the innovation EWMA experiences $0$ baseline false alarms and crosses the lower limit cleanly at sample $167$, just $14$ min after catalyst deactivation begins.
 
 ### Case Study 1.2 — Correlated Correlogram Identification and $n_{\\mathrm{eff}}$ Block-Mean Scaling
 
@@ -292,19 +300,19 @@ print(f"At n = 160 (phi_1 = 0.72): empirical SE = {emp_se[3]:.4f} %, theory sigm
     md(
         """**How to Read Figure 1.2:**
 - **Panel (a)** contrasts the sample ACF (cobalt bars) and Levinson–Durbin PACF (crimson bars) across lags $1$ through $15$ on the $160$ baseline samples of `cstr_autocorr`, shaded with the 95 % Bartlett large-lag noise envelope. The geometric decay of the ACF from $\\hat r_1 = 0.659$ alongside the single dominant lag-1 PACF spike confirms a first-order autoregressive residence-time signature.
-- **Panel (b)** compares the empirical standard deviation of $4000$ simulated AR(1) block averages (crimson circles, Tier 1 analytical/Monte Carlo verification at $\\phi_1 = 0.72$ memory) against the effective-sample-size law $\\sigma_X / \\sqrt{n_{\\mathrm{eff}}}$ (solid cobalt line) and the naive i.i.d. formula $\\sigma_X / \\sqrt{n}$ (dashed gray line). Both curves decay with log-log slope ${-1/2}$ as $n$ grows, yet the naive i.i.d. formula understates true mean uncertainty by the constant factor $\\sqrt{(1 + \\phi_1)/(1 - \\phi_1)} = 2.48$ across all block lengths (giving $0.0395$ % vs $0.0980$ % at $n = 160$ samples)."""
+- **Panel (b)** compares the empirical standard deviation of $4000$ simulated $\\mathrm{AR}(1)$ block averages (crimson circles, analytical and Monte Carlo verification at $\\phi_1 = 0.72$ memory) against the effective-sample-size law $\\sigma_X / \\sqrt{n_{\\mathrm{eff}}}$ (solid cobalt line) and the naive i.i.d. formula $\\sigma_X / \\sqrt{n}$ (dashed gray line). Both curves decay with log-log slope ${-1/2}$ as $n$ grows, yet the naive i.i.d. formula understates true mean uncertainty by the constant factor $\\sqrt{(1 + \\phi_1)/(1 - \\phi_1)} = 2.48$ across all block lengths (giving $0.0395$ % vs $0.0980$ % at $n = 160$ samples)."""
     ),
     md(
         """## Conceptual Exploration and Self-Check Questions
 
 <details>
-<summary><strong>Self-Check Question 1.1: What happens to a naive moving-range individuals chart when consecutive readings are negatively autocorrelated?</strong></summary>
+<summary><strong>Question 1.1:</strong> What happens to a naive moving-range individuals chart when consecutive readings are negatively autocorrelated?</summary>
 
-When $\\phi_1 < 0$ (as frequently occurs in batch-to-batch proportional over-correction or alternating dual-cavity injection molding), consecutive readings swing back and forth across $\\mu$. Because $\\mathbb{E}[\\lvert X_t - X_{t-1}\\rvert] = d_2(2)\\sigma_X\\sqrt{1 - \\phi_1}$ has $1 - \\phi_1 > 1$, the moving-range spread estimator *overestimates* $\\sigma_X$, pushing the naive $\\pm 3\\hat\\sigma_{\\mathrm{MR}}$ limits too wide and blinding the chart to genuine shifts. Fitting an AR(1) model with $\\hat\\phi_1 < 0$ removes the saw-tooth alternation and restores tight innovation control limits.
+When $\\phi_1 < 0$ (as frequently occurs in batch-to-batch proportional over-correction or alternating dual-cavity injection molding), consecutive readings swing back and forth across $\\mu$. Because $\\mathbb{E}[\\lvert X_t - X_{t-1}\\rvert] = d_2(2)\\sigma_X\\sqrt{1 - \\phi_1}$ has $1 - \\phi_1 > 1$, the moving-range spread estimator *overestimates* $\\sigma_X$, pushing the naive $\\pm 3\\hat\\sigma_{\\mathrm{MR}}$ limits too wide and blinding the chart to genuine shifts. Fitting an $\\mathrm{AR}(1)$ model with $\\hat\\phi_1 < 0$ removes the saw-tooth alternation and restores tight innovation control limits.
 </details>
 
 <details>
-<summary><strong>Self-Check Question 1.2: If sampling a CSTR twice as fast increases raw sample count $n$ over a fixed 8-hour shift, why does the precision of the 8-hour shift mean barely improve once $\\Delta t \\ll \\tau$?</strong></summary>
+<summary><strong>Question 1.2:</strong> If sampling a CSTR twice as fast increases raw sample count $n$ over a fixed 8-hour shift, why does the precision of the 8-hour shift mean barely improve once $\\Delta t \\ll \\tau$?</summary>
 
 Over a fixed physical horizon $T = n\\Delta t$ with residence correlation $\\phi_1 = \\exp(-\\Delta t / \\tau)$, taking the rapid-sampling limit $\\Delta t / \\tau \\to 0$ gives $1 - \\phi_1 \\approx \\Delta t / \\tau$ and $1 + \\phi_1 \\approx 2$. Substituting into $n_{\\mathrm{eff}} = n(1 - \\phi_1)/(1 + \\phi_1)$ yields $n_{\\mathrm{eff}} \\to (T / \\Delta t)(\\Delta t / 2\\tau) = T / (2\\tau)$. Once $\\Delta t \\ll \\tau$, effective sample size is governed strictly by the number of hydraulic residence turnovers $T / (2\\tau)$ inside the shift rather than how many kilohertz the digital sensor logs.
 </details>"""
@@ -313,8 +321,10 @@ Over a fixed physical horizon $T = n\\Delta t$ with residence correlation $\\phi
     md(
         """## References
 
-1. **Box, G. E. P., Jenkins, G. M., Reinsel, G. C., & Ljung, G. M.** (2015). *Time Series Analysis: Forecasting and Control* (5th ed.). Wiley. ISBN 978-1-118-67502-1.
-2. **Montgomery, D. C.** (2019). *Introduction to Statistical Quality Control* (8th ed., Sec. 10.4: Process Monitoring with Autocorrelated Data). Wiley. ISBN 978-1-119-39930-8."""
+1. **Bartlett, M. S.** (1946). On the theoretical specification and sampling properties of autocorrelated time-series. *Supplement to the Journal of the Royal Statistical Society*, **8**(1), 27–41. https://doi.org/10.2307/2983611
+2. **Box, G. E. P., Jenkins, G. M., Reinsel, G. C., & Ljung, G. M.** (2015). *Time Series Analysis: Forecasting and Control* (5th ed.). Wiley. ISBN 978-1-118-67502-1.
+3. **Montgomery, D. C.** (2019). *Introduction to Statistical Quality Control* (8th ed., Sec. 10.4: Process Monitoring with Autocorrelated Data). Wiley. ISBN 978-1-119-39930-8.
+4. **Montgomery, D. C., & Mastrangelo, C. M.** (1991). Some statistical process control methods for autocorrelated data. *Journal of Quality Technology*, **23**(3), 179–193. https://doi.org/10.1080/00224065.1991.11979321"""
     ),
 ]
 
@@ -328,9 +338,9 @@ _CH02 = [
         + "\n\n"
         """# 02 · Multivariate Control Charts: Hotelling T2, MEWMA, and MCUSUM
 
-**Prerequisites:** Sample covariance and correlation matrices, matrix eigendecomposition, univariate Shewhart and EWMA control charts (`Chapter 01`) | **Estimated Study Time:** 60 min
+**Prerequisites:** [Volume I Ch. 11 (Shewhart, EWMA & CUSUM Charts)](https://ktwyw.github.io/engstat/notebooks/spc-and-capability), `Chapter 01`, sample covariance matrices, matrix eigendecomposition | **Estimated Study Time:** 60 min
 
-On a biaxial polymer-film casting line, an optical scanner and inline tensile gauge record web thickness (in $\\mu\\mathrm{m}$ units) and elastic modulus (in $\\mathrm{GPa}$ units) on every master reel. Under normal crystallization conditions, denser and slightly thicker reels exhibit proportionally higher stiffness (with $\\rho \\approx 0.84$ correlation), so healthy reels populate a narrow tilted ellipse in the thickness–modulus plane. Watching two separate univariate $\\pm 3\\sigma$ Shewhart charts creates a rectangular acceptance box that breaks down in two ways simultaneously:
+On a biaxial polymer-film casting line, an optical scanner and inline tensile gauge record web thickness in $\\mu\\mathrm{m}$ and elastic modulus in $\\mathrm{GPa}$ on every master reel. Under normal crystallization conditions, denser and slightly thicker reels exhibit proportionally higher stiffness at correlation $\\rho \\approx 0.84$, so healthy reels populate a narrow tilted ellipse in the thickness–modulus plane. Watching two separate univariate $\\pm 3\\sigma$ Shewhart charts creates a rectangular acceptance box that breaks down in two ways simultaneously:
 
 1. **Blindness to off-diagonal correlation upsets:** Suppose resin moisture absorption plasticizes the polymer, dropping modulus by ${-1.9\\sigma}$ while die swell raises thickness by $+1.9\\sigma$. Both univariate charts stay comfortably inside $\\pm 3\\sigma$ and stay silent, even though the reel sits more than six Mahalanobis standard deviations outside normal physical coupling.
 2. **False-alarm multiplication across $p$ channels:** When $p$ independent sensors are monitored separately at per-chart false-alarm rate $\\alpha_1 = 0.0027$, the probability of at least one false alarm per sample climbs to $1 - (1 - \\alpha_1)^p$ — exceeding $10$ percent per sample once $p = 40$.
@@ -352,7 +362,9 @@ On a biaxial polymer-film casting line, an optical scanner and inline tensile ga
 
 ### 1. Hotelling's $T^2$ Statistic and Exact Finite-Sample Phase I / Phase II Cutoffs
 
-Let $\\mathbf{X}\\mathstrut_{\\mathrm{ref}} \\in \\mathbb{R}^{m \\times p}$ contain $m > p$ baseline quality vectors of dimension $p$, with sample mean $\\bar{\\mathbf{x}}$ and unbiased sample covariance matrix $\\mathbf{S} = (m - 1)^{-1}\\sum_{i=1}^{m}(\\mathbf{x}\\mathstrut_i - \\bar{\\mathbf{x}})(\\mathbf{x}\\mathstrut_i - \\bar{\\mathbf{x}})^{\\mathsf{T}}$. For any observation $\\mathbf{x}\\mathstrut_i \\in \\mathbb{R}^p$, Hotelling's $T_i^2$ measures the squared distance from $\\bar{\\mathbf{x}}$ after rotating onto the principal axes of $\\mathbf{S}$ and dividing by each directional variance. Crucially, the sampling distribution of $T_i^2$ depends on whether $\\mathbf{x}\\mathstrut_i$ was part of the $m$ observations used to compute $(\\bar{\\mathbf{x}}, \\mathbf{S})$ (**Phase I** retrospective screening, bounded above by $(m - 1)^2 / m$ and governed by an exact Beta quantile) or is a fresh future production reel independent of $(\\bar{\\mathbf{x}}, \\mathbf{S})$ (**Phase II** online monitoring, governed by the Tracy–Young–Mason $F_{p, m - p}$ cutoff):
+Let $\\mathbf{X}\\mathstrut_{\\mathrm{ref}} \\in \\mathbb{R}^{m \\times p}$ collect $m > p$ baseline quality vectors of dimension $p$, summarized by sample mean $\\bar{\\mathbf{x}}$ and unbiased sample covariance matrix $\\mathbf{S} = (m - 1)^{-1}\\sum_{i=1}^{m}(\\mathbf{x}\\mathstrut_i - \\bar{\\mathbf{x}})(\\mathbf{x}\\mathstrut_i - \\bar{\\mathbf{x}})^{\\mathsf{T}}$. Instead of checking each axis independently, Hotelling's $T_i^2$ rotates deviations onto the principal axes of $\\mathbf{S}$ and divides by each directional variance so tight off-diagonal physical correlations receive proportionally tighter tolerance.
+
+Crucially, the upper control limit depends on how $\\mathbf{x}\\mathstrut_i$ relates to $(\\bar{\\mathbf{x}}, \\mathbf{S})$ in the two formulas below. In **Phase I** retrospective screening, $\\mathbf{x}\\mathstrut_i$ helped form $\\mathbf{S}$, bounding $T_i^2$ strictly below $(m - 1)^2 / m$ under an exact Beta quantile; in **Phase II** online monitoring, $\\mathbf{x}\\mathstrut_i$ is an independent future reel, inflating sampling spread into the Tracy–Young–Mason (1992) $F_{p, m - p}$ cutoff:
 
 $$
 T_i^2 = (\\mathbf{x}_i - \\bar{\\mathbf{x}})^{\\mathsf{T}}\\mathbf{S}^{-1}(\\mathbf{x}_i - \\bar{\\mathbf{x}}),
@@ -518,6 +530,7 @@ ax1.plot(rect_x, rect_y, "--", color=plotting.COLORS["muted"], lw=1.25, label=r"
 ax1.plot(ellipse_pts[0], ellipse_pts[1], "-", color=plotting.COLORS["cobalt"], lw=1.75, label=r"Phase II $T^2$ ellipse")
 ax1.plot(X_film_upset[:, 0], X_film_upset[:, 1], "s", color=plotting.COLORS["crimson"], ms=5.0, label="Plasticized upset (12/12)")
 plotting.panel_label(ax1, "(a)", "Correlation Ellipse vs. 3-Sigma Box")
+ax1.set_ylim(1.85, 3.12)
 ax1.set_xlabel(r"Film thickness ($\mu\mathrm{m}$)")
 ax1.set_ylabel("Tensile modulus (GPa)")
 ax1.legend(loc="upper left")
@@ -539,12 +552,12 @@ print(f"At m = 20, p = 6: naive chi^2 false-alarm rate = {naive_far_pct[m_grid =
     ),
     md(
         """**How to Read Figure 2.1:**
-- **Panel (a)** contrasts the rectangular $\\pm 3\\hat\\sigma$ univariate acceptance region (dashed gray box) with the tilted 99.73 % Phase II Hotelling $T^2$ ellipse (solid cobalt contour, where $\\mathrm{UCL}\\mathstrut_{\\mathrm{II}} = 12.53$ sets the boundary) on $140$ correlated polymer-film reels (Tier 2 synthetic recovery test). All $12$ moisture-plasticized upset reels (crimson squares) fall inside both univariate $\\pm 3\\hat\\sigma$ limits (producing $0 / 12$ univariate alarms), yet every single one breaks violently out of the minor axis of the correlation ellipse (with $\\min T^2 = 42.5 > 12.53$, so $12 / 12$ are caught).
-- **Panel (b)** plots the exact Phase II false-alarm rate incurred when an engineer applies the asymptotic $\\chi^2_{0.9973, 6} = 20.06$ cutoff instead of the finite-sample Tracy–Young–Mason $F_{6, m-6}$ cutoff (Tier 1 analytical distribution check). At $m = 20$ baseline runs, estimation noise in $\\mathbf{S}^{-1}$ drives the naive $\\chi^2_6$ false-alarm rate up to $8.85$ % — nearly $33$ times the nominal $0.27$ % rate preserved by `mspc.hotelling_t2`.
+- **Panel (a)** contrasts the rectangular $\\pm 3\\hat\\sigma$ univariate acceptance region (dashed gray box) with the tilted 99.73 % Phase II Hotelling $T^2$ ellipse (solid cobalt contour, where $\\mathrm{UCL}\\mathstrut_{\\mathrm{II}} = 12.53$ sets the boundary) on $140$ correlated polymer-film reels (synthetic correlation-upset benchmark). All $12$ moisture-plasticized upset reels (crimson squares) fall inside both univariate $\\pm 3\\hat\\sigma$ limits (producing $0 / 12$ univariate alarms), yet every single one breaks out of the minor axis of the correlation ellipse with $\\min T^2 = 42.5 > 12.53$, so $12 / 12$ are caught.
+- **Panel (b)** plots the exact Phase II false-alarm rate incurred when an engineer applies the asymptotic $\\chi^2_{0.9973, 6} = 20.06$ cutoff instead of the finite-sample Tracy–Young–Mason $F_{6, m-6}$ cutoff (exact analytical distribution check). At $m = 20$ baseline runs, estimation noise in $\\mathbf{S}^{-1}$ drives the naive $\\chi^2_6$ false-alarm rate up to $8.85$ % — nearly $33$ times the nominal $0.27$ % rate preserved by `mspc.hotelling_t2`.
 
 ### Case Study 2.2 — Catching a Subtle $1.1\\sigma$ Extrusion Drift with MEWMA and MCUSUM
 
-Now suppose a $p = 4$ extrusion quality vector (`thickness`, `modulus`, `haze`, `melt_index`) undergoes a small, persistent off-diagonal mean drift of total Mahalanobis magnitude $\\delta = \\sqrt{\\boldsymbol{\\delta}^{\\mathsf{T}}\\boldsymbol{\\Sigma}^{-1}\\boldsymbol{\\delta}} \\approx 1.15$ starting at production reel $61$ (with $m = 200$ baseline reels). We compare instantaneous Phase II Hotelling $T^2$ against Lowry's MEWMA (using $\\lambda = 0.15$ smoothing) and Crosier's vector-shrinkage MCUSUM (using $k = 0.50, h = 6.80$ parameters)."""
+Now suppose a $p = 4$ extrusion quality vector (`thickness`, `modulus`, `haze`, `melt_index`) undergoes a small, persistent off-diagonal mean drift of total Mahalanobis magnitude $\\delta = \\sqrt{\\boldsymbol{\\delta}^{\\mathsf{T}}\\boldsymbol{\\Sigma}^{-1}\\boldsymbol{\\delta}} \\approx 1.15$ starting at production reel $61$ against $m = 200$ baseline reels. We compare instantaneous Phase II Hotelling $T^2$ against Lowry's MEWMA at smoothing weight $\\lambda = 0.15$ and Crosier's vector-shrinkage MCUSUM at $k = 0.50, h = 6.80$."""
     ),
     code(
         r"""rng_sm = np.random.default_rng(518)
@@ -572,7 +585,8 @@ ax1.plot(reels, ht_sm.t2, "-", color=plotting.COLORS["cobalt"], lw=1.25, label=r
 ax1.axhline(ht_sm.ucl, color=plotting.COLORS["crimson"], ls="--", lw=1.2, label=f"UCL = {ht_sm.ucl:.2f}")
 if np.any(ht_sm.out_of_control):
     ax1.plot(reels[ht_sm.out_of_control], ht_sm.t2[ht_sm.out_of_control], "o", color=plotting.COLORS["crimson"], ms=4.5)
-plotting.panel_label(ax1, "(a)", "Memoryless Hotelling T2")
+plotting.panel_label(ax1, "(a)", r"Memoryless Hotelling $T^2$")
+ax1.set_ylim(0.0, 23.0)
 ax1.set_xlabel("Production reel number (-)")
 ax1.set_ylabel(r"Hotelling $T^2$ (-)")
 ax1.legend(loc="upper left")
@@ -609,20 +623,20 @@ print(f"Post-shift alarms (reels 61..120): Hotelling T^2 = {t2_post_alarms}/60, 
     ),
     md(
         """**How to Read Figure 2.2:**
-- **Panel (a)** shows instantaneous Phase II Hotelling $T^2$ across $120$ reels when a persistent $\\approx 1.15$ Mahalanobis-unit shift starts after the dotted vertical line at reel $60$ (Tier 2 synthetic shift-detection benchmark). Because single-sample $T^2$ discards directional history after every reel, almost the entire shifted regime stays below $\\mathrm{UCL} = 17.20$ (flagging only $1 / 60$ shifted reels).
-- **Panel (b)** plots both Lowry's MEWMA (with $\\lambda = 0.15$, cobalt curve) and Crosier's vector-shrinkage MCUSUM (with $k = 0.50, h = 6.80$, cerulean curve) divided by their respective upper control limits so both share the horizontal alarm threshold $1.0$ (dashed crimson line). Both charts remain quiet throughout reels $1\\text{–}60$ (with $0$ baseline false alarms) and climb decisively past $1.0$ within roughly ten reels of shift onset because consecutive small deviations add coherently along the shifted vector direction."""
+- **Panel (a)** shows instantaneous Phase II Hotelling $T^2$ across $120$ reels when a persistent $\\approx 1.15$ Mahalanobis-unit shift starts after the dotted vertical line at reel $60$ (synthetic small-shift benchmark). Because single-sample $T^2$ discards directional history after every reel, almost the entire shifted regime stays below $\\mathrm{UCL} = 17.20$, flagging only $1 / 60$ shifted reels.
+- **Panel (b)** plots both Lowry's MEWMA at $\\lambda = 0.15$ (cobalt curve) and Crosier's vector-shrinkage MCUSUM at $k = 0.50, h = 6.80$ (cerulean curve) divided by their respective upper control limits so both share the horizontal alarm threshold $1.0$ (dashed crimson line). Both charts remain quiet throughout reels $1\\text{–}60$ with zero baseline false alarms and climb decisively past $1.0$ within roughly ten reels of shift onset because consecutive small deviations add coherently along the shifted vector direction."""
     ),
     md(
         """## Conceptual Exploration and Self-Check Questions
 
 <details>
-<summary><strong>Self-Check Question 2.1: Why does Phase I Hotelling $T^2$ obey a bounded Beta distribution whereas Phase II Hotelling $T^2$ follows an unbounded $F$ distribution?</strong></summary>
+<summary><strong>Question 2.1:</strong> Why does Phase I Hotelling $T^2$ obey a bounded Beta distribution whereas Phase II Hotelling $T^2$ follows an unbounded $F$ distribution?</summary>
 
 In Phase I, baseline vector $\\mathbf{x}\\mathstrut_i$ of index $i$ participates in forming $\\mathbf{S} = (m - 1)^{-1}\\sum_{\\ell=1}^{m}(\\mathbf{x}\\mathstrut_{\\ell} - \\bar{\\mathbf{x}})(\\mathbf{x}\\mathstrut_{\\ell} - \\bar{\\mathbf{x}})^{\\mathsf{T}}$. By the Sherman–Morrison rank-one matrix identity, no single vector included in $\\mathbf{S}$ can ever achieve $T_i^2 > (m - 1)^2 / m$, because pulling $\\mathbf{x}\\mathstrut_i$ toward infinity stretches $\\mathbf{S}$ quadratically in the exact same direction. In Phase II, $\\mathbf{x}\\mathstrut_{\\mathrm{new}}$ is statistically independent of $\\mathbf{S}$, so its squared distance is unbounded and ratios of independent Gaussian and Wishart forms produce Hotelling's scaled $F_{p, m - p}$ law.
 </details>
 
 <details>
-<summary><strong>Self-Check Question 2.2: Why cannot we build a multivariate CUSUM simply by accumulating scalar $T_i^2$ values over time?</strong></summary>
+<summary><strong>Question 2.2:</strong> Why cannot we build a multivariate CUSUM simply by accumulating scalar $T_i^2$ values over time?</summary>
 
 Accumulating scalar $T_i^2 = \\lVert \\mathbf{u}\\mathstrut_i \\rVert_2^2$ throws away the *sign and direction* of each deviation vector $\\mathbf{u}\\mathstrut_i$ before summing. Random isotropic noise vectors pointing in opposite directions still have positive squared norms that add up rather than canceling, whereas Crosier's vector-shrinkage MCUSUM (and Lowry's MEWMA) averages the *vectors* first so zero-mean noise cancels in $\\mathbb{R}^p$ while a persistent directional shift reinforces coherently.
 </details>"""
@@ -649,7 +663,7 @@ _CH03 = [
         + "\n\n"
         """# 03 · PCA Latent-Space Monitoring (T2 + Q) and Sensor Fault Isolation
 
-**Prerequisites:** Multivariate Hotelling $T^2$ (`Chapter 02`), Singular Value Decomposition (SVD), orthogonal subspace projections | **Estimated Study Time:** 75 min
+**Prerequisites:** [Volume I Ch. 07 (Collinearity & Leverage)](https://ktwyw.github.io/engstat/notebooks/linear-regression), [Volume I Ch. 11 (Control Charts)](https://ktwyw.github.io/engstat/notebooks/spc-and-capability), Hotelling $T^2$ in `Chapter 02`, Singular Value Decomposition (SVD) | **Estimated Study Time:** 75 min
 
 A single-screw polymer melt extruder (`extruder_mspc`, synthetic teaching dataset, $N = 220$ runs across $p = 8$ sensors) logs three barrel zone temperatures (`T_zone1_c`, `T_zone2_c`, `T_zone3_c`), melt exit temperature (`T_melt_c`), screw speed (`screw_rpm`), drive torque (`torque_nm`), die head pressure (`die_pressure_mpa`), and inline slit-die viscosity (`slit_eta_pas`). Although eight wires enter the data historian, mass conservation, axial heat conduction, viscous dissipation, and shear-thinning melt rheology constrain normal operation to just $a = 3$ latent physical degrees of freedom: feed throughput, barrel thermal setpoint level, and resin molecular-weight variation (capturing $98.8$ % of standardized variance).
 
@@ -674,7 +688,9 @@ Applying full-rank 8-variable Hotelling $T^2$ directly to collinear plant arrays
 
 ### 1. Standardized Latent-Subspace Decomposition: $T_a^2$ and $Q$
 
-Because extruder telemetry mixes temperatures (around $200$ $^\\circ\\mathrm{C}$ nominal), pressures (around $15$ $\\mathrm{MPa}$ nominal), and melt viscosities (around $620$ $\\mathrm{Pa\\cdot s}$ nominal), each variable $j = 1, \\dots, p$ is standardized using the $m$ Phase I normal runs via $z_{ij} = (x_{ij} - \\bar x_j) / s_j$. Spectral decomposition (computed numerically via SVD of $\\mathbf{Z}\\mathstrut_{\\mathrm{ref}} / \\sqrt{m - 1}$ on the baseline runs) yields sorted correlation eigenvalues $\\lambda_1 \\ge \\dots \\ge \\lambda_p \\ge 0$ and orthonormal loading vectors. Retaining the top $a < p$ physical components in $\\mathbf{P} \\in \\mathbb{R}^{p \\times a}$ splits any standardized reading $\\mathbf{z} \\in \\mathbb{R}^p$ into latent scores $\\mathbf{t} = \\mathbf{P}^{\\mathsf{T}}\\mathbf{z}$ inside the physical manifold and orthogonal residual vector $\\mathbf{e} = \\tilde{\\mathbf{C}}\\mathbf{z}$ where $\\tilde{\\mathbf{C}} = \\mathbf{I}\\mathstrut_p - \\mathbf{P}\\mathbf{P}^{\\mathsf{T}}$:
+Because extruder telemetry mixes barrel temperatures near $200$ $^\\circ\\mathrm{C}$, die pressures near $15$ $\\mathrm{MPa}$, and melt viscosities near $620$ $\\mathrm{Pa\\cdot s}$, we first put every channel on dimensionless equal footing by standardizing against the $m$ Phase I normal runs: $z_{ij} = (x_{ij} - \\bar x_j) / s_j$. Taking the Singular Value Decomposition of $\\mathbf{Z}\\mathstrut_{\\mathrm{ref}} / \\sqrt{m - 1}$ extracts the sorted correlation eigenvalues $\\lambda_1 \\ge \\dots \\ge \\lambda_p \\ge 0$ and orthonormal loading vectors.
+
+Retaining the top $a < p$ physical directions in $\\mathbf{P} \\in \\mathbb{R}^{p \\times a}$ splits any standardized vector $\\mathbf{z} \\in \\mathbb{R}^p$ into two orthogonal pieces in the equations below: latent scores $\\mathbf{t} = \\mathbf{P}^{\\mathsf{T}}\\mathbf{z}$ measuring motion *along* the normal operating manifold (summarized by $T_a^2$ scores), and residual vector $\\mathbf{e} = \\tilde{\\mathbf{C}}\\mathbf{z}$ with $\\tilde{\\mathbf{C}} = \\mathbf{I}\\mathstrut_p - \\mathbf{P}\\mathbf{P}^{\\mathsf{T}}$ measuring how far the point breaks *out* of normal physical balances (summarized by Squared Prediction Error $Q$ residuals):
 
 $$
 \\mathbf{z} = \\mathbf{P}\\mathbf{t} + \\mathbf{e}, \\qquad
@@ -682,11 +698,13 @@ T_a^2 = \\sum_{j=1}^{a} \\frac{t_j^2}{\\lambda_j}, \\qquad
 Q = \\lVert \\mathbf{e} \\rVert_2^2 = \\mathbf{z}^{\\mathsf{T}}\\tilde{\\mathbf{C}}\\mathbf{z}.
 $$
 
-In-model $T_a^2$ monitors unusually large excursions *along* normal operating balances (governed by the Phase II Tracy–Young–Mason cutoff with $a$ and $m - a$ degrees of freedom). Residual $Q$ (Squared Prediction Error, SPE) measures how far an observation breaks *out* of the historical physical correlation balances.
+In-model $T_a^2$ obeys the Phase II Tracy–Young–Mason cutoff with $a$ and $m - a$ degrees of freedom, whereas residual $Q$ flags broken conservation laws or drifting sensors.
 
 ### 2. Jackson–Mudholkar Three-Moment Control Limit $Q_{\\alpha}$
 
-Under normal operation, $Q = \\sum_{j=a+1}^{p} \\lambda_j w_j^2$ is a weighted sum of $p - a$ independent $\\chi^2_1$ variables rather than a standard chi-squared variable. Jackson and Mudholkar (1979) match the first three power sums $\\theta_r = \\sum_{j=a+1}^{p} \\lambda_j^r$ (for orders $r = 1, 2, 3$ of the residual spectrum) via a Wilson–Hilferty power transformation with exponent $h_0 = 1 - (2\\theta_1\\theta_3)/(3\\theta_2^2)$, yielding an accurate normal-quantile threshold $Q_{\\alpha}$ at upper tail $\\alpha$:
+Under normal operation, $Q = \\sum_{j=a+1}^{p} \\lambda_j w_j^2$ is a weighted sum of $p - a$ independent $\\chi^2_1$ noise components with unequal residual variances $\\lambda_{a+1}, \\dots, \\lambda_p$, so an ordinary unweighted chi-squared table does not apply.
+
+Jackson and Mudholkar (1979) approximate the upper $1 - \\alpha$ quantile of $Q$ by matching the first three residual eigenvalue power sums $\\theta_r = \\sum_{j=a+1}^{p} \\lambda_j^r$ for $r = 1, 2, 3$ through a Wilson–Hilferty power exponent $h_0$ to standard normal quantile $z_{1 - \\alpha}$:
 
 $$
 Q_{\\alpha} = \\theta_1\\left[1 + \\frac{z_{1 - \\alpha}\\sqrt{2\\theta_2 h_0^2}}{\\theta_1}
@@ -697,7 +715,9 @@ $$
 
 ### 3. Dunia–Qin Single-Sensor Subspace Fault Reconstruction
 
-When sensor $j$ suffers an additive bias of $\\Delta x_j$ physical units (or $\\delta_j = \\Delta x_j / s_j$ standardized units along unit coordinate vector $\\boldsymbol{\\xi}\\mathstrut_j$ of space $\\mathbb{R}^p$ here), the observed residual becomes $\\mathbf{e} = \\tilde{\\mathbf{C}}(\\mathbf{z}^{\\ast} + \\delta_j\\boldsymbol{\\xi}\\mathstrut_j)$. Because off-diagonal entries of $\\tilde{\\mathbf{C}}$ are nonzero, raw squared residual contributions $e_k^2$ smear a single broken sensor's error across healthy correlated neighbors. Dunia and Qin (1998) instead ask: for each candidate sensor $j \\in \\{1, \\dots, p\\}$, how small does $Q$ become if we slide coordinate $j$ freely to best restore the PCA correlation balance? Minimizing $Q_{\\mathrm{rec}, j}(\\delta) = \\lVert \\tilde{\\mathbf{C}}(\\mathbf{z} - \\delta\\boldsymbol{\\xi}\\mathstrut_j)\\rVert_2^2$ with respect to $\\delta$ using $\\tilde{\\mathbf{C}}^2 = \\tilde{\\mathbf{C}}$ gives a closed-form optimal shift and reconstructed residual norm:
+When sensor $j$ develops an additive bias of $\\Delta x_j$ physical units (or $\\delta_j = \\Delta x_j / s_j$ standardized units along unit coordinate axis $\\boldsymbol{\\xi}\\mathstrut_j$ of sensor space), the observed residual vector becomes $\\mathbf{e} = \\tilde{\\mathbf{C}}(\\mathbf{z}^{\\ast} + \\delta_j\\boldsymbol{\\xi}\\mathstrut_j)$. Because off-diagonal entries of $\\tilde{\\mathbf{C}}$ are nonzero, raw contribution bars $e_k^2$ smear one broken probe's offset across healthy correlated neighbors.
+
+Dunia and Qin (1998) eliminate smearing by asking a direct counterfactual question for each candidate sensor $j \\in \\{1, \\dots, p\\}$: how small does $Q$ become if we slide sensor $j$ freely along $\\boldsymbol{\\xi}\\mathstrut_j$ to best restore the PCA balance? Minimizing $Q_{\\mathrm{rec}, j}(\\delta) = \\lVert \\tilde{\\mathbf{C}}(\\mathbf{z} - \\delta\\boldsymbol{\\xi}\\mathstrut_j)\\rVert_2^2$ using $\\tilde{\\mathbf{C}}^2 = \\tilde{\\mathbf{C}}$ yields closed-form expressions for the optimal standardized shift $\\hat\\delta_j$, reconstructed residual norm $Q_{\\mathrm{rec}, j}$, and physical bias estimate $\\widehat{\\Delta x}\\mathstrut_j$:
 
 $$
 \\hat\\delta_j = \\frac{\\boldsymbol{\\xi}_j^{\\mathsf{T}}\\tilde{\\mathbf{C}}\\mathbf{z}}{\\tilde C_{jj}}
@@ -729,7 +749,8 @@ We fit a 3-component SVD-PCA model to the $m = 160$ normal baseline runs of `ext
 > - **Trusting raw contribution bars without reconstruction:** Smearing through off-diagonal entries of $\\tilde{\\mathbf{C}}$ makes healthy barrel thermocouples look partially guilty when Zone 3 drifts; always confirm single-sensor faults via $Q_{\\mathrm{rec}, j} < Q_{\\alpha}$."""
     ),
     code(
-        r"""ext = datasets.load("extruder_mspc")
+        r"""# Load synthetic 8-sensor polymer melt extruder log [SYNTHETIC TEACHING DATASET]
+ext = datasets.load("extruder_mspc")
 sensor_cols = [
     "T_zone1_c",
     "T_zone2_c",
@@ -793,7 +814,7 @@ print(iso_200.summary())"""
 
 ### Case Study 3.1 — Paired $T^2$ and $Q$ Extruder Monitoring Across Normal, Clogging, and Sensor-Drift Regimes
 
-Across all $220$ runs of `extruder_mspc` (Tier 2 synthetic extruder benchmark: runs $1\\text{–}160$ `normal`, runs $161\\text{–}190$ progressive die `screen_clog` ramping head pressure $+0.55 \\to +1.45$ $\\mathrm{MPa}$ and torque $+4.0 \\to +10.5$ $\\mathrm{N\\cdot m}$ without throughput increase, and runs $191\\text{–}220$ pure $+3.60$ $^\\circ\\mathrm{C}$ additive offset on `T_zone3_c`), we plot the paired PCA $T_3^2$ and $Q$ charts."""
+Across all $220$ runs of `extruder_mspc` (physics-grounded synthetic extruder benchmark: runs $1\\text{–}160$ `normal`, runs $161\\text{–}190$ progressive die `screen_clog` ramping head pressure $+0.55 \\to +1.45$ $\\mathrm{MPa}$ and torque $+4.0 \\to +10.5$ $\\mathrm{N\\cdot m}$ without throughput increase, and runs $191\\text{–}220$ pure $+3.60$ $^\\circ\\mathrm{C}$ additive offset on `T_zone3_c`), we plot the paired PCA $T_3^2$ and $Q$ charts."""
     ),
     code(
         r"""runs = ext["run"]
@@ -806,8 +827,8 @@ for ax in (ax_t2, ax_q):
     ax.set_xlabel("Extruder run number (-)")
 
 ax_t2.set_ylim(0.0, 15.2)
-plotting.panel_label(ax_t2, "(a)", "In-Model PCA T2 (a = 3)")
-plotting.panel_label(ax_q, "(b)", "Residual Q (SPE) Chart")
+plotting.panel_label(ax_t2, "(a)", r"In-Model PCA $T^2$ ($a = 3$)")
+plotting.panel_label(ax_q, "(b)", r"Residual $Q$ (SPE) Chart")
 
 plt.show()
 
@@ -846,8 +867,8 @@ assert np.isclose(np.mean(est_drifts_c), 3.60, atol=0.15)
 fig, (ax1, ax2) = plotting.figure(1, 2)
 
 # Panel (a): Raw Q contribution bars showing smearing onto T_z1, T_z2, T_melt
-viz.plot_contributions(short_names, contrib_200["q"], ax=ax1, ylabel="Additive Q contribution (-)")
-plotting.panel_label(ax1, "(a)", "Run 201 Raw Q Contributions")
+viz.plot_contributions(short_names, contrib_200["q"], ax=ax1, ylabel=r"Additive $Q$ contribution (-)")
+plotting.panel_label(ax1, "(a)", r"Run 201 Raw $Q$ Contributions")
 
 # Panel (b): Dunia-Qin reconstructed Q across all 8 candidate sensors
 pos = np.arange(len(short_names))
@@ -879,13 +900,13 @@ print(f"Estimated Zone-3 TC drift across runs 191..220: mean = +{np.mean(est_dri
         """## Conceptual Exploration and Self-Check Questions
 
 <details>
-<summary><strong>Self-Check Question 3.1: What would happen if we retained all $a = p = 8$ principal components in `pca_monitor`?</strong></summary>
+<summary><strong>Question 3.1:</strong> What would happen if we retained all $a = p = 8$ principal components in `pca_monitor`?</summary>
 
 When $a = p$, the loading matrix $\\mathbf{P}$ is an $8 \\times 8$ orthogonal matrix spanning all of $\\mathbb{R}^8$, so $\\mathbf{P}\\mathbf{P}^{\\mathsf{T}} = \\mathbf{I}\\mathstrut_8$ and the residual projection matrix vanishes identically (giving $\\tilde{\\mathbf{C}} = \\mathbf{0}$ and $Q \\equiv 0$ everywhere). At that point $T_p^2$ reduces algebraically to full-rank Hotelling $T^2$, sacrificing the physical separation between normal operating-plane movements and conservation-law / sensor-consistency violations.
 </details>
 
 <details>
-<summary><strong>Self-Check Question 3.2: Under what geometric condition can a single-sensor bias on sensor $j$ fail to be reconstructible from $Q$?</strong></summary>
+<summary><strong>Question 3.2:</strong> Under what geometric condition can a single-sensor bias on sensor $j$ fail to be reconstructible from $Q$?</summary>
 
 Look at the denominator of $\\hat\\delta_j = e_j / \\tilde C_{jj}$ where $\\tilde C_{jj} = \\lVert \\tilde{\\mathbf{C}}\\boldsymbol{\\xi}\\mathstrut_j \\rVert_2^2$. If $\\tilde C_{jj} = 0$, unit coordinate vector $\\boldsymbol{\\xi}\\mathstrut_j$ lies entirely inside the retained principal subspace $\\mathrm{span}(\\mathbf{P})$ — meaning sensor $j$ varies completely independently of the remaining $p - 1$ sensors with zero analytical redundancy. Physical hardware redundancy (such as four thermally coupled barrel/melt zones) guarantees $\\tilde C_{jj} > 0$ so any single drifting probe is observable in $Q$.
 </details>"""
@@ -910,9 +931,15 @@ _CH04 = [
         + "\n\n"
         """# 04 · Rheological Profile Monitoring and Change-Point Detection
 
-**Prerequisites:** Linear least-squares and QR orthogonalization, Hotelling $T^2$ (`Chapter 02`), penalized likelihood (AIC/BIC) and Bayes' rule | **Estimated Study Time:** 60 min
+**Prerequisites:** [Volume I Ch. 07 (Linear Least Squares)](https://ktwyw.github.io/engstat/notebooks/linear-regression), [Volume I Ch. 11 (Control Charts)](https://ktwyw.github.io/engstat/notebooks/spc-and-capability), Hotelling $T^2$ in `Chapter 02`, QR orthogonalization | **Estimated Study Time:** 60 min
 
-Quality release of a polymer dispersion or coating slurry rarely boils down to one scalar number per batch. On a rotational rheometer (`carreau_flow_profiles`, synthetic teaching dataset, $28$ batches swept across $k = 12$ logarithmically spaced shear rates $\\dot\\gamma \\in [0.05, 500]$ $\\mathrm{s}^{-1}$ per sweep), every batch generates an entire shear-thinning Carreau–Yasuda viscosity curve:
+Quality release of a polymer dispersion or coating slurry rarely boils down to one scalar number per batch. On a rotational rheometer (`carreau_flow_profiles`, synthetic teaching dataset, $28$ batches swept across $k = 12$ logarithmically spaced shear rates $\\dot\\gamma \\in [0.05, 500]$ $\\mathrm{s}^{-1}$ per sweep), every batch traces a continuous shear-thinning flow curve spanning three distinct physical regimes:
+
+1. **Low-shear Newtonian plateau where $\\dot\\gamma \\ll 1 / \\lambda$:** Polymer chains relax faster than shear deforms them, holding viscosity flat at the zero-shear plateau $\\eta_0$ (sensitive primarily to weight-average molecular weight $M_w$ variations).
+2. **Curved viscoelastic transition knee where $\\dot\\gamma \\sim 1 / \\lambda$:** Chain disentanglement begins once shear rate approaches the reciprocal of the characteristic relaxation time $\\lambda$, with the dimensionless Yasuda exponent $a > 0$ governing how sharply the plateau bends into thinning (broad molecular-weight distributions soften this knee through smaller $a$ values).
+3. **High-shear power-law thinning regime where $\\dot\\gamma \\gg 1 / \\lambda$:** Viscosity falls linearly on log-log axes with slope $n - 1 < 0$, governed by the dimensionless flow behavior index $n \\in (0, 1)$.
+
+The **Carreau–Yasuda constitutive equation** joins all three regimes smoothly in one formula:
 
 $$
 \\eta(\\dot\\gamma) = \\eta_0\\bigl[1 + (\\lambda\\dot\\gamma)^a\\bigr]^{(n - 1)/a}.
@@ -937,7 +964,9 @@ Checking a single mid-range spindle speed fails whenever distinct molecular upse
 
 ### 1. Orthonormal Legendre–QR Functional Profile Monitoring
 
-Let batch $i \\in \\{1, \\dots, m\\}$ be measured at $k$ common grid coordinates $x_1 < \\dots < x_k$ (for flow curves, $x_j = \\log_{10}\\dot\\gamma_j$ and $y_{ij} = \\log_{10}\\eta_i(\\dot\\gamma_j)$ across the sweep). Rescaling $x_j$ affinely onto $\\xi_j \\in [-1, 1]$ and applying reduced QR factorization to the degree $d$ Legendre Vandermonde matrix produces a discrete orthonormal basis $\\mathbf{B} \\in \\mathbb{R}^{k \\times p}$ (with $p = d + 1 < k$ and $\\mathbf{B}^{\\mathsf{T}}\\mathbf{B} = \\mathbf{I}\\mathstrut_p$ exact). For quadratic fits $d = 2$ (having $p = 3$ basis terms), the three coefficient columns of $\\mathbf{C} = \\mathbf{Y}\\mathbf{B}$ directly measure overall log-viscosity level, average shear-thinning slope, and Newtonian-to-power-law transition curvature, while the orthogonal remainder measures within-curve lack-of-fit $\\mathrm{MSE}\\mathstrut_i$:
+Let batch $i \\in \\{1, \\dots, m\\}$ be measured at $k$ common grid coordinates $x_1 < \\dots < x_k$, where $x_j = \\log_{10}\\dot\\gamma_j$ and $y_{ij} = \\log_{10}\\eta_i(\\dot\\gamma_j)$. Fitting raw powers $1, x, x^2$ couples the intercept and curvature columns strongly, so we rescale $x_j$ affinely onto $\\xi_j \\in [-1, 1]$ and take a reduced QR factorization of the degree $d$ Legendre matrix to obtain a discrete orthonormal basis $\\mathbf{B} \\in \\mathbb{R}^{k \\times p}$ satisfying $\\mathbf{B}^{\\mathsf{T}}\\mathbf{B} = \\mathbf{I}\\mathstrut_p$ with $p = d + 1 < k$.
+
+For quadratic profiles of degree $d = 2$ with $p = 3$ basis terms, projecting each log-viscosity curve onto $\\mathbf{B}$ extracts three physically interpretable coordinates in $\\mathbf{c}\\mathstrut_i$ — overall log-viscosity level, average shear-thinning slope, and plateau-to-thinning transition curvature — while the orthogonal remainder measures within-curve lack-of-fit $\\mathrm{MSE}\\mathstrut_i$:
 
 $$
 \\mathbf{c}_i = \\mathbf{B}^{\\mathsf{T}}\\mathbf{y}_i,
@@ -954,7 +983,9 @@ $$
 
 ### 2. Offline Exact Change-Point Segmentation via PELT
 
-Given a 1D historian stream $y_{1:N}$ containing an unknown number $K$ of regime boundaries $0 = \\tau_0 < \\tau_1 < \\dots < \\tau_K < \\tau_{K+1} = N$, offline change-point detection minimizes the sum of within-segment negative log-likelihood costs plus a per-change-point complexity penalty $\\beta_{\\mathrm{pen}}$ (for Gaussian mean shifts scaled by noise variance $\\sigma^2$, $\\mathcal{C}(y_{(\\tau+1):t}) = \\sigma^{-2}\\sum_{s=\\tau+1}^{t}(y_s - \\bar y_{(\\tau+1):t})^2$ and BIC sets $\\beta_{\\mathrm{pen}} = 2\\ln N$ penalty units). Optimal partitioning satisfies the Bellman dynamic-programming recursion over $t = 1, \\dots, N$ starting from $F(0) = -\\beta_{\\mathrm{pen}}$:
+Now consider a continuous 1D historian stream $y_{1:N}$ containing an unknown number $K$ of step-change regime boundaries $0 = \\tau_0 < \\tau_1 < \\dots < \\tau_K < \\tau_{K+1} = N$. Adding more split points always lowers the within-segment sum of squared errors, so we add a complexity penalty $\\beta_{\\mathrm{pen}}$ for every declared change-point (under Gaussian mean shifts scaled by noise variance $\\sigma^2$, segment cost is $\\mathcal{C}(y_{(\\tau+1):t}) = \\sigma^{-2}\\sum_{s=\\tau+1}^{t}(y_s - \\bar y_{(\\tau+1):t})^2$ and BIC sets $\\beta_{\\mathrm{pen}} = 2\\ln N$ units).
+
+In the Bellman dynamic-programming recursion below (initialized at $F(0) = -\\beta_{\\mathrm{pen}}$ so the first segment carries zero penalty), $F(t)$ stores the minimum total penalized cost through timestamp $t$ by testing candidate last-change locations $\\tau$ in the active set $R_t$:
 
 $$
 F(t) = \\min_{\\tau \\in R_t}\\Bigl[F(\\tau) + \\mathcal{C}(y_{(\\tau+1):t}) + \\beta_{\\mathrm{pen}}\\Bigr].
@@ -978,6 +1009,8 @@ When a genuine regime shift arrives, $\\pi(y_t \\mid \\text{prior})$ strongly do
 
 | Symbol | Meaning | Units |
 |---|---|---|
+| $\\eta_0, \\lambda$ | Zero-shear Newtonian plateau viscosity and characteristic polymer relaxation time | $\\mathrm{Pa\\cdot s}$; $\\mathrm{s}$ |
+| $a, n$ | Yasuda transition-breadth parameter and high-shear power-law flow index | dimensionless |
 | $k, p = d + 1$ | Grid points per batch profile and retained orthonormal polynomial basis dimension | points; terms |
 | $\\mathbf{B}, \\mathbf{c}\\mathstrut_i, \\mathrm{MSE}\\mathstrut_i$ | Discrete Legendre–QR basis of shape $k \\times p$, batch $i$ coefficient vector, and residual curve MSE | dimensionless; $(\\log_{10}\\eta)^2$ |
 | $F(t), \\beta_{\\mathrm{pen}}$ | Minimum penalized segmentation cost through sample $t$ and complexity penalty per change-point | log-likelihood units |
@@ -994,7 +1027,8 @@ Below we build both core solvers in plain NumPy: (1) discrete Legendre–QR orth
 > - **AIC penalty over-segmentation:** An $O(1)$ AIC penalty (where $\\beta_{\\mathrm{pen}} = 4$ stays fixed) does not grow with series length $N$ and fragments long stationary series into false micro-segments; BIC (using $2\\ln N$ penalty) scales consistently with $N$."""
     ),
     code(
-        r"""cy = datasets.load("carreau_flow_profiles")
+        r"""# Load synthetic Carreau-Yasuda rotational rheometry batch curves [SYNTHETIC TEACHING DATASET]
+cy = datasets.load("carreau_flow_profiles")
 gdot = cy["shear_rate_s_inv"][:12]
 xg = np.log10(gdot)
 Y_log = np.log10(cy["viscosity_pas"].reshape(28, 12))
@@ -1010,7 +1044,10 @@ mse_manual = np.sum(res_curves**2, axis=1) / float(12 - 3)
 C_base = coefs_manual[:22]
 mu_c = np.mean(C_base, axis=0)
 S_c = ((C_base - mu_c).T @ (C_base - mu_c)) / 21.0
-t2_prof_manual = np.sum(((coefs_manual - mu_c) @ np.linalg.inv(np.linalg.cholesky(S_c)).T) ** 2, axis=1)
+# Factor S_c = L_c @ L_c.T and whiten centered profile coefficients without explicit matrix inversion
+L_c = np.linalg.cholesky(S_c)
+whitened_coefs = np.linalg.solve(L_c, (coefs_manual - mu_c).T).T
+t2_prof_manual = np.sum(whitened_coefs**2, axis=1)
 
 pm_pkg = changepoint.profile_monitor(xg, Y_log, baseline_idx=slice(0, 22), degree=2, alpha=0.005)
 assert np.allclose(coefs_manual, pm_pkg.coefs, rtol=1e-12, atol=1e-12)
@@ -1057,7 +1094,7 @@ print("\n" + pelt_pkg.summary())"""
 
 ### Case Study 4.1 — Rotational Rheometry Quality Control Across 28 Carreau–Yasuda Polymer Batches
 
-Figure 4.1 pairs the $28$ measured viscosity flow curves $\\eta(\\dot\\gamma)$ of `carreau_flow_profiles` (Tier 2 synthetic rheology benchmark) with the resulting orthonormal Legendre–QR profile coefficient $T^2$ chart."""
+Figure 4.1 pairs the $28$ measured viscosity flow curves $\\eta(\\dot\\gamma)$ of `carreau_flow_profiles` (synthetic rotational-rheometry benchmark) with the resulting orthonormal Legendre–QR profile coefficient $T^2$ chart."""
     ),
     code(
         r"""eta_mat = cy["viscosity_pas"].reshape(28, 12)
@@ -1091,7 +1128,7 @@ ax2.semilogy(batches, pm_pkg.coef_t2, "o-", color=plotting.COLORS["cobalt"], lw=
 ax2.axhline(pm_pkg.coef_ucl, color=plotting.COLORS["crimson"], ls="--", lw=1.25, label=f"Phase II UCL = {pm_pkg.coef_ucl:.1f}")
 ooc_p = pm_pkg.out_of_control_t2
 ax2.semilogy(batches[ooc_p], pm_pkg.coef_t2[ooc_p], "s", color=plotting.COLORS["crimson"], ms=5.4, label="Flagged batches (23-28)")
-plotting.panel_label(ax2, "(b)", "Legendre-QR Profile T2 Chart")
+plotting.panel_label(ax2, "(b)", r"Legendre-QR Profile $T^2$ Chart")
 ax2.set_xlabel("Polymer dispersion batch number (-)")
 ax2.set_ylabel(r"Profile coefficient $T^2$ (-)")
 ax2.legend(loc="upper left")
@@ -1134,7 +1171,7 @@ for k_cp, cp in enumerate(pelt_auto.changepoints):
 plotting.panel_label(ax1, "(a)", "Offline Exact PELT Segmentation")
 ax1.set_xlabel("Historian timestamp index (-)")
 ax1.set_ylabel(r"Bed pressure drop $\Delta P$ (kPa)")
-ax1.set_ylim(10.0, 16.2)
+ax1.set_ylim(9.8, 16.9)
 ax1.legend(loc="upper right")
 
 # Panel (b): Online Adams-MacKay BOCPD MAP run-length sawtooth
@@ -1146,7 +1183,7 @@ for k_al, al in enumerate(bocpd_res.alert_indices):
 plotting.panel_label(ax2, "(b)", "Online BOCPD Run-Length Reset")
 ax2.set_xlabel("Historian timestamp index (-)")
 ax2.set_ylabel("Samples since last regime shift (-)")
-ax2.set_ylim(-3.0, 77.0)
+ax2.set_ylim(-3.0, 82.0)
 ax2.legend(loc="upper left")
 
 plt.show()
@@ -1156,20 +1193,20 @@ print(f"Online BOCPD live alert timestamps             : {[int(i) for i in bocpd
     ),
     md(
         """**How to Read Figure 4.2:**
-- **Panel (a)** overlays offline PELT segmentation (`changepoint.pelt`, cobalt step line and crimson dashed boundaries) onto the $180$ point reactor $\\Delta P$ log (pale-sky trace, Tier 2 synthetic recovery test with true shifts at indices $60$ and $125$ in the stream). Even with unknown noise scale estimated automatically via first-difference MAD, PELT recovers the exact change-point indices `[60, 125]` with zero spurious splits.
+- **Panel (a)** overlays offline PELT segmentation (`changepoint.pelt`, cobalt step line and crimson dashed boundaries) onto the $180$ point reactor $\\Delta P$ log (pale-sky trace, synthetic multi-regime benchmark with true shifts at indices $60$ and $125$ in the stream). Even with unknown noise scale estimated automatically via first-difference MAD, PELT recovers the exact change-point indices `[60, 125]` with zero spurious splits.
 - **Panel (b)** shows the live online MAP run length $r_t^{\\mathrm{MAP}}$ produced sample-by-sample by `changepoint.bocpd` without looking ahead. Within each steady regime, $r_t^{\\mathrm{MAP}}$ climbs linearly with slope $+1$; immediately upon encountering the step jumps at indices $60$ and $125$, the Student $t$ prior reset hypothesis overtakes the stale regime posterior, snapping $r_t^{\\mathrm{MAP}}$ back to zero and triggering real-time alerts."""
     ),
     md(
         """## Conceptual Exploration and Self-Check Questions
 
 <details>
-<summary><strong>Self-Check Question 4.1: Why does Phase I profile monitoring use the successive-difference covariance $\\mathbf{S}\\mathstrut_{\\mathrm{diff}}$ rather than the ordinary sample covariance across all historical batches?</strong></summary>
+<summary><strong>Question 4.1:</strong> Why does Phase I profile monitoring use the successive-difference covariance $\\mathbf{S}\\mathstrut_{\\mathrm{diff}}$ rather than the ordinary sample covariance across all historical batches?</summary>
 
 Suppose the last $10$ batches of a $30$ batch historical archive suffered an undetected catalyst shift that lifted the intercept coefficient $c_{i1}$ by $+4\\sigma$. The ordinary sample covariance across all $30$ batches absorbs that between-regime step into $\\mathbf{S}$, inflating the estimated variance of $c_1$ roughly fourfold and pushing $T^2$ back below $\\mathrm{UCL}$ (self-masking). Successive differences $\\mathbf{c}\\mathstrut_{i+1} - \\mathbf{c}\\mathstrut_i$ vanish inside both steady regimes except at the single transition pair, preserving an uncontaminated estimate of short-term batch-to-batch variability.
 </details>
 
 <details>
-<summary><strong>Self-Check Question 4.2: When should an engineer deploy PELT versus BOCPD on industrial sensor data?</strong></summary>
+<summary><strong>Question 4.2:</strong> When should an engineer deploy PELT versus BOCPD on industrial sensor data?</summary>
 
 Use **PELT** for retrospective historian analysis — cleaning multi-month operating logs into quasi-steady operating campaigns before fitting kinetic or thermodynamic models, where seeing data on *both* sides of a transition pinpoints exact boundary timestamps in $O(N)$ time. Use **BOCPD** for live streaming alarm dashboards where decisions must be taken causally as each sample $y_t$ arrives without waiting for future data.
 </details>"""
@@ -1196,7 +1233,7 @@ _CH05 = [
         + "\n\n"
         """# 05 · Interval Censoring, Turnbull Survival, and Competing Risks
 
-**Prerequisites:** Weibull and lognormal lifetime distributions, right-censored Kaplan–Meier survival estimation, maximum-likelihood optimization | **Estimated Study Time:** 60 min
+**Prerequisites:** [Volume I Ch. 02 (Weibull & Lognormal Distributions)](https://ktwyw.github.io/engstat/notebooks/distributions), [Volume I Ch. 13 (Right-Censored Reliability & Kaplan–Meier)](https://ktwyw.github.io/engstat/notebooks/reliability), maximum-likelihood optimization | **Estimated Study Time:** 60 min
 
 Two everyday field-reliability realities break elementary exact-failure-time and single-cause Kaplan–Meier formulas:
 
@@ -1220,7 +1257,9 @@ Two everyday field-reliability realities break elementary exact-failure-time and
 
 ### 1. Unified Censoring Bracket Likelihood $[L_i, R_i]$
 
-Every unit $i = 1, \\dots, n$ in an inspection database can be represented by a lower survival bound $L_i \\ge 0$ and an upper failure bound $R_i \\ge L_i$: exact failure at $t_i$ corresponds to $L_i = R_i = t_i$ (contributing density $f(t_i)$ directly); right-censored survival past $c_i$ corresponds to $[c_i, \\infty)$ (contributing survival probability $S(c_i)$ directly); left-censored failure discovered already broken at first check $u_i$ corresponds to $[0, u_i]$ (contributing cumulative probability $F(u_i)$ directly); and turnaround interval censoring corresponds to $(L_i, R_i]$ with $0 < L_i < R_i < \\infty$ (contributing the probability $F(R_i) - F(L_i)$ of failing inside the window):
+Every inspected component $i = 1, \\dots, n$ can be recorded by two timestamps: the last age $L_i \\ge 0$ at which it was verified intact and the earliest age $R_i \\ge L_i$ at which failure was discovered. This single $[L_i, R_i]$ bracket unifies four seemingly different observation types under one probability law.
+
+In the log-likelihood sum below, exact failures where $L_i = R_i = t_i$ contribute probability density $\\ln f(L_i)$, unfailed right-censored survivors where $R_i = \\infty$ contribute survival probability $\\ln S(L_i)$, left-censored failures already broken at first check where $L_i = 0$ contribute cumulative probability $\\ln F(R_i)$, and turnaround interval-censored failures where $0 < L_i < R_i < \\infty$ contribute the probability $\\ln[F(R_i) - F(L_i)]$ of failing inside the window:
 
 $$
 \\ell(\\boldsymbol{\\theta}) = \\sum_{L_i = R_i} \\ln f(L_i; \\boldsymbol{\\theta})
@@ -1229,11 +1268,13 @@ $$
 {}+ \\sum_{0 < L_i < R_i < \\infty} \\ln\\bigl[F(R_i; \\boldsymbol{\\theta}) - F(L_i; \\boldsymbol{\\theta})\\bigr].
 $$
 
-For a two-parameter Weibull lifetime distribution with shape $\\beta > 0$ and characteristic life $\\eta > 0$, $S(t) = \\exp[-(t / \\eta)^{\\beta}]$, and the quantile $B_p$ at percentage $p$ (such as $B_{10}$ at $p = 10$ percent) satisfies $B_p = \\eta[-\\ln(1 - p/100)]^{1/\\beta}$.
+For a two-parameter Weibull lifetime distribution with shape $\\beta > 0$ and characteristic life $\\eta > 0$, $S(t) = \\exp[-(t / \\eta)^{\\beta}]$, and the quantile $B_p$ at percentage $p$ (such as $B_{10}$ at $p = 10$ %) satisfies $B_p = \\eta[-\\ln(1 - p/100)]^{1/\\beta}$.
 
 ### 2. Turnbull's Self-Consistent Nonparametric EM Estimator
 
-To check parametric Weibull or lognormal fits without assuming any functional family, Turnbull (1976) partitions the timeline into $M$ elementary **equivalence intervals** $[q_j, p_j]$ across which the empirical likelihood cannot resolve finer detail, assigning probability mass $s_j \\ge 0$ to each (subject to $\\sum_{j=1}^{M} s_j = 1$ across intervals). Defining containment matrix $A_{ij} = 1$ if $[q_j, p_j]$ lies inside unit $i$'s censoring bracket and $0$ otherwise, Expectation–Maximization updates each mass iteratively by averaging unit $i$'s conditional failure responsibility across all $n$ inspected items:
+To check parametric Weibull or lognormal fits without assuming any functional family, Turnbull (1976) partitions the timeline into $M$ elementary **equivalence intervals** $[q_j, p_j]$ — minimal sub-intervals between observed left and right endpoints across which the data cannot resolve finer timing.
+
+Assigning probability mass $s_j \\ge 0$ to interval $j$ with $\\sum_{j=1}^{M} s_j = 1$ and setting containment indicator $A_{ij} = 1$ whenever $[q_j, p_j]$ lies inside unit $i$'s observed bracket (and $0$ otherwise), Expectation–Maximization updates each mass iteratively by averaging every unit's conditional failure share across all $n$ components:
 
 $$
 s_j^{(r+1)} = \\frac{1}{n} \\sum_{i=1}^{n} \\frac{A_{ij}\\,s_j^{(r)}}{\\sum_{\\ell=1}^{M} A_{i\\ell}\\,s_{\\ell}^{(r)}},
@@ -1243,7 +1284,9 @@ $$
 
 ### 3. Competing Risks and Aalen–Johansen Cumulative Incidence Functions
 
-Suppose $n$ components are exposed simultaneously to $K$ mutually exclusive failure causes $k \\in \\{1, \\dots, K\\}$, with $c_i = 0$ denoting right-censored survival. At ordered event time $t_j$ where $n_j$ units remain operational and at risk just prior to $t_j$, let $d_{jk}$ units fail from cause $k$ and $d_j = \\sum_{k=1}^{K} d_{jk}$ fail overall. Overall event-free survival follows the standard Kaplan–Meier product $\\hat S(t_j) = \\hat S(t_{j-1})(1 - d_j / n_j)$. For a unit to fail specifically from cause $k$ at time $t_j$, it must *first survive all competing causes* up to $t_{j-1}$ (with probability $\\hat S(t_{j-1})$ just before the jump) and *then* experience cause $k$ among the $n_j$ active units (with conditional hazard $d_{jk} / n_j$ at that event). Summing those products yields the Aalen–Johansen **Cumulative Incidence Function**:
+Suppose $n$ components operate under $K$ mutually exclusive failure mechanisms $k \\in \\{1, \\dots, K\\}$, with $c_i = 0$ denoting right-censored survival (Prentice et al. 1978). At ordered event time $t_j$ where $n_j$ units remain active just before $t_j$, let $d_{jk}$ units fail from cause $k$ and $d_j = \\sum_{k=1}^{K} d_{jk}$ fail from all causes combined, so overall event-free survival follows the standard Kaplan–Meier step $\\hat S(t_j) = \\hat S(t_{j-1})(1 - d_j / n_j)$.
+
+For a component to fail specifically from cause $k$ at time $t_j$, two things must happen in sequence: first, it must survive *all* competing causes up to $t_{j-1}$ with probability $\\hat S(t_{j-1})$, and second, it must fail from cause $k$ at $t_j$ with conditional hazard $d_{jk} / n_j$. Summing those products yields the Aalen–Johansen (1978) **Cumulative Incidence Function**, which partitions total unreliability exactly:
 
 $$
 \\mathrm{CIF}\\mathstrut_k(t) = \\sum_{t_j \\le t} \\hat S(t_{j-1})\\,\\frac{d_{jk}}{n_j},
@@ -1409,7 +1452,7 @@ print(f"True B10 = {b10_true:.1f} h | At dt = 300 h: Interval MLE B10 = {fit_pkg
     ),
     md(
         """**How to Read Figure 5.1:**
-- **Panel (a)** compares Turnbull's self-consistent nonparametric survival step curve (cerulean steps) and the parametric interval-censored Weibull MLE (solid cobalt curve) against the true generating Weibull survival function (dotted black, Tier 2 synthetic recovery test at $\\beta = 2.60, \\eta = 1200$ h, $\\Delta t = 300$ h). Both interval-aware estimators hug the true reliability curve closely, whereas naive right-endpoint discovery substitution (dashed crimson) shifts survival horizontally rightward by roughly half an inspection interval.
+- **Panel (a)** compares Turnbull's self-consistent nonparametric survival step curve (cerulean steps) and the parametric interval-censored Weibull MLE (solid cobalt curve) against the true generating Weibull survival function (dotted black, synthetic turnaround-inspection benchmark at $\\beta = 2.60, \\eta = 1200$ h, $\\Delta t = 300$ h). Both interval-aware estimators hug the true reliability curve closely, whereas naive right-endpoint discovery substitution (dashed crimson) shifts survival horizontally rightward by roughly half an inspection interval.
 - **Panel (b)** tracks estimated $B_{10}$ seal life across turnaround spacings $\\Delta t$ from $100$ h to $600$ h. Exact interval MLE (cobalt circles) stays anchored near the true $B_{10} = 505$ h even on coarse $600$ h turnaround grids, while right-endpoint discovery substitution (crimson triangles) climbs steadily upward past $780$ h — non-conservatively overpredicting safe seal life by more than $50$ percent.
 
 ### Case Study 5.2 — Dual-Mode Reformer Tube Competing Risks: Aalen–Johansen CIF vs. Naive $1 - \\mathrm{KM}$
@@ -1487,19 +1530,19 @@ print(f"Sum of naive 1 - KM curves at 14.5 kh: {sum_naive_km[-1]:.3f} vs true to
     md(
         """**How to Read Figure 5.2:**
 - **Panel (a)** contrasts the Aalen–Johansen Cumulative Incidence Functions (solid step curves) against single-cause $1 - \\hat S_{\\mathrm{KM}, k}(t)$ estimates (dashed step curves) for thermal sintering (cobalt) and weld-neck creep (crimson). Once early sintering retirements remove tubes from the active risk set, naive $1 - \\mathrm{KM}$ progressively overstates late-campaign weld-creep and sintering incidence.
-- **Panel (b)** stacks $\\mathrm{CIF}\\mathstrut_1(t)$ (sky band) and $\\mathrm{CIF}\\mathstrut_2(t)$ (salmon band), confirming that their sum matches true overall unreliability $1 - \\hat S(t)$ identically at every event timestamp. By contrast, summing the two naive $1 - \\hat S_{\\mathrm{KM}, k}(t)$ curves (dashed crimson) overshoots $1 - \\hat S(t)$ dramatically and even exceeds the physical probability ceiling of $1.0$ late in the campaign."""
+- **Panel (b)** stacks $\\mathrm{CIF}\\mathstrut_1(t)$ (sky band) and $\\mathrm{CIF}\\mathstrut_2(t)$ (salmon band), confirming that their sum matches true overall unreliability $1 - \\hat S(t)$ identically at every event timestamp. By contrast, summing the two naive $1 - \\hat S_{\\mathrm{KM}, k}(t)$ curves (dashed crimson) overshoots $1 - \\hat S(t)$ markedly and even exceeds the physical probability ceiling of $1.0$ late in the campaign."""
     ),
     md(
         """## Conceptual Exploration and Self-Check Questions
 
 <details>
-<summary><strong>Self-Check Question 5.1: Under what special dataset structure does Turnbull's self-consistent EM estimator reduce identically to the classical Kaplan–Meier product-limit curve?</strong></summary>
+<summary><strong>Question 5.1:</strong> Under what special dataset structure does Turnbull's self-consistent EM estimator reduce identically to the classical Kaplan–Meier product-limit curve?</summary>
 
-Whenever every observation in the dataset is either an exact failure (with $L_i = R_i = t_i$ equal) or a right-censored survivor (with $[c_i, \\infty)$ unbounded), with zero finite interval brackets $(L_i, R_i]$ and zero left-censored observations, Turnbull's equivalence intervals collapse to the exact observed failure timestamps $\\{[t_j, t_j]\\}$ plus a trailing tail interval above the largest censored time, and the self-consistent EM fixed point matches the Kaplan–Meier estimator to machine precision.
+Whenever every observation in the dataset is either an exact failure with $L_i = R_i = t_i$ or a right-censored survivor on $[c_i, \\infty)$, with zero finite interval brackets $(L_i, R_i]$ and zero left-censored observations, Turnbull's equivalence intervals collapse to the exact observed failure timestamps $\\{[t_j, t_j]\\}$ plus a trailing tail interval above the largest censored time, and the self-consistent EM fixed point matches the Kaplan–Meier estimator to machine precision.
 </details>
 
 <details>
-<summary><strong>Self-Check Question 5.2: Is single-cause Kaplan–Meier completely useless when competing failure modes exist, or does it answer a different counterfactual engineering question?</strong></summary>
+<summary><strong>Question 5.2:</strong> Is single-cause Kaplan–Meier completely useless when competing failure modes exist, or does it answer a different counterfactual engineering question?</summary>
 
 Under the strong assumption that the competing failure mechanisms act *statistically independently* within each component, $1 - \\hat S_{\\mathrm{KM}, 2}(t)$ estimates the counterfactual *net* probability of weld-creep failure in a hypothetical redesigned reactor where catalyst sintering (Cause 1) has been completely engineered out of existence. By contrast, $\\mathrm{CIF}\\mathstrut_2(t)$ answers the *crude* real-world fleet question: what fraction of tubes installed in the current plant will actually fail from weld creep by time $t$ while sintering is also active?
 </details>"""
@@ -1511,22 +1554,24 @@ Under the strong assumption that the competing failure mechanisms act *statistic
     md(
         """## References
 
-1. **Meeker, W. Q., Escobar, L. A., & Pascual, F. G.** (2022). *Statistical Methods for Reliability Data* (2nd ed., Chs. 3 & 16). Wiley. ISBN 978-1-118-11545-9.
-2. **Turnbull, B. W.** (1976). The empirical distribution function with arbitrarily grouped, censored and truncated data. *Journal of the Royal Statistical Society: Series B (Methodological)*, **38**(3), 290–295. https://doi.org/10.1111/j.2517-6161.1976.tb01597.x"""
+1. **Aalen, O. O., & Johansen, S.** (1978). An empirical transition matrix for non-homogeneous Markov chains based on censored observations. *Scandinavian Journal of Statistics*, **5**(3), 141–150. https://www.jstor.org/stable/4615704
+2. **Meeker, W. Q., Escobar, L. A., & Pascual, F. G.** (2022). *Statistical Methods for Reliability Data* (2nd ed., Chs. 3 & 16). Wiley. ISBN 978-1-118-11545-9.
+3. **Prentice, R. L., Kalbfleisch, J. D., Peterson, A. V., Jr., Flournoy, N., Farewell, V. T., & Breslow, N. E.** (1978). The analysis of failure times in the presence of competing risks. *Biometrics*, **34**(4), 541–554. https://doi.org/10.2307/2530374
+4. **Turnbull, B. W.** (1976). The empirical distribution function with arbitrarily grouped, censored and truncated data. *Journal of the Royal Statistical Society: Series B (Methodological)*, **38**(3), 290–295. https://doi.org/10.1111/j.2517-6161.1976.tb01597.x"""
     ),
 ]
 
 
 # ---------------------------------------------------------------------------
-# Chapter 06 · Accelerated Life Testing: Arrhenius, Eyring, and Power Laws
+# Chapter 06 · Accelerated Life Testing: Arrhenius Thermal & Inverse-Power-Law Models
 # ---------------------------------------------------------------------------
 _CH06 = [
     md(
         colab_badge("notebooks/06_accelerated_life_testing.ipynb")
         + "\n\n"
-        """# 06 · Accelerated Life Testing: Arrhenius, Eyring, and Power Laws
+        """# 06 · Accelerated Life Testing: Arrhenius Thermal & Inverse-Power-Law Models
 
-**Prerequisites:** Right-censored Weibull and lognormal maximum likelihood (`Chapter 05`), observed Fisher information and delta-method error propagation, thermally activated chemical kinetics | **Estimated Study Time:** 75 min
+**Prerequisites:** [Volume I Ch. 08 (Arrhenius & Nonlinear Fitting)](https://ktwyw.github.io/engstat/notebooks/calibration-and-nonlinear), [Volume I Ch. 13 (Right-Censored Weibull Reliability)](https://ktwyw.github.io/engstat/notebooks/reliability), `Chapter 05`, delta-method error propagation | **Estimated Study Time:** 75 min
 
 Nelson and Hahn's archival Class-B electrical motor-insulation experiment (`nelson_insulation`, published archival dataset, $N = 40$ motorettes aged across $150, 170, 190,$ and $220$ $^\\circ\\mathrm{C}$ ovens) captures the fundamental challenge of long-life materials qualification. At $150$ $^\\circ\\mathrm{C}$, *all ten* motorettes ran for $8064$ hours — nearly eleven months of continuous oven time — with **zero failures**, yet the insulation must be rated for multi-year endurance at its $130$ $^\\circ\\mathrm{C}$ Class-B operating temperature.
 
@@ -1537,7 +1582,7 @@ Elementary regression tactics fail immediately on this dataset:
 
 ### Learning Objectives
 
-- **Conceptual:** Formulate thermal Arrhenius, Eyring, and voltage/load Inverse Power Law (IPL) Accelerated Failure Time (AFT) models, and explain why constant shape $\\beta$ (or constant log-scale $\\sigma$ parameter) across stress levels is a physical prerequisite for valid extrapolation.
+- **Conceptual:** Formulate thermal Arrhenius and voltage/load Inverse Power Law (IPL) Accelerated Failure Time (AFT) models (noting Eyring's transition-state generalization), and explain why constant shape $\\beta$ (or constant log-scale $\\sigma$ parameter) across stress levels is a physical prerequisite for valid extrapolation.
 - **Algorithmic:** Maximize the centered right-censored Arrhenius lognormal AFT log-likelihood in plain NumPy/SciPy to extract thermal activation energy $E_a$ and positive delta-method $B_{10}$ confidence intervals at nominal use stress.
 - **Verification:** Cross-check plain-NumPy estimates against `alt.fit_arrhenius` on `nelson_insulation`, verify voltage endurance via `alt.fit_ipl`, and audit mechanism-shift invalidation via `alt.test_common_shape`."""
     ),
@@ -1550,9 +1595,11 @@ Elementary regression tactics fail immediately on this dataset:
     md(
         """## Physical Principles and Statistical Formulation
 
-### 1. Accelerated Failure Time (AFT) Physics: Arrhenius, Eyring, and Inverse Power Laws
+### 1. Accelerated Failure Time (AFT) Physics: Arrhenius Thermal and Inverse-Power-Law Models
 
-Suppose failure occurs when an underlying chemical oxidation or dielectric wear reaction reaches a critical damage state. Under the **Arrhenius rate law**, reaction rate scales as $r(T_K) \\propto \\exp[-E_a / (k_B T_K)]$ where $T_K = T_C + 273.15$ is absolute Kelvin temperature, $E_a$ is activation energy, and $k_B = 8.617333 \\times 10^{-5}$ $\\mathrm{eV/K}$ is Boltzmann's constant (equivalently $R_{\\mathrm{gas}} = 8.31446$ $\\mathrm{J/(mol\\cdot K)}$ in molar units). Because time to reach critical damage is inversely proportional to reaction rate, log-lifetime follows a linear location-scale AFT model in reciprocal absolute temperature $x = 1000 / T_K$:
+Suppose failure occurs when an underlying chemical oxidation or dielectric wear reaction reaches a critical damage state. Under the **Arrhenius rate law**, reaction speed scales exponentially with reciprocal absolute Kelvin temperature $T_K = T_C + 273.15$ as $r(T_K) \\propto \\exp[-E_a / (k_B T_K)]$, where $E_a$ is activation energy and $k_B = 8.617333 \\times 10^{-5}$ $\\mathrm{eV/K}$ is Boltzmann's constant (equivalently $R_{\\mathrm{gas}} = 8.31446$ $\\mathrm{J/(mol\\cdot K)}$ per mole).
+
+Because time to reach critical damage is inversely proportional to reaction speed, log-lifetime obeys a linear location-scale AFT model in scaled reciprocal temperature $x = 1000 / T_K$:
 
 $$
 \\ln T = \\mu(S) + \\sigma W, \\qquad
@@ -1656,7 +1703,7 @@ print("\n" + pred_130.summary())"""
 
 ### Case Study 6.1 — Extrapolating Class-B Motorette Insulation Life to $130$ $^\\circ\\mathrm{C}$ (`nelson_insulation`)
 
-In Figure 6.1 (`nelson_insulation`, Tier 3 archival published benchmark from Nelson & Hahn 1972), Panel (a) projects median $B_{50}$, early-failure $B_{10}$, and the 95 % delta-method $B_{10}$ confidence band across reciprocal temperature back to the $130$ $^\\circ\\mathrm{C}$ Class-B design point — contrasting exact right-censored MLE against naive OLS fitted to failed specimens only. Panel (b) plots the family of lognormal survival curves across $130, 150, 170, 190,$ and $220$ $^\\circ\\mathrm{C}$ alongside empirical Kaplan–Meier steps at each test temperature."""
+In Figure 6.1 (`nelson_insulation`, archival published benchmark from Nelson & Hahn 1972), Panel (a) projects median $B_{50}$, early-failure $B_{10}$, and the 95 % delta-method $B_{10}$ confidence band across reciprocal temperature back to the $130$ $^\\circ\\mathrm{C}$ Class-B design point — contrasting exact right-censored MLE against naive OLS fitted to failed specimens only. Panel (b) plots the family of lognormal survival curves across $130, 150, 170, 190,$ and $220$ $^\\circ\\mathrm{C}$ alongside empirical Kaplan–Meier steps at each test temperature."""
     ),
     code(
         r"""# Naive OLS on uncensored failures only (ignoring all 23 right-censored survivors)
@@ -1686,7 +1733,7 @@ ax1.semilogy(x_inv[~failed], hours[~failed], "^", color=plotting.COLORS["coral"]
 x_130 = 1000.0 / (130.0 + 273.15)
 ax1.axvline(x_130, color=plotting.COLORS["muted"], ls=":", lw=1.0)
 ax1.semilogy([x_130], [pred_130.b_life], "D", color=plotting.COLORS["crimson"], ms=5.6)
-plotting.panel_label(ax1, "(a)", "Arrhenius Projection to 130 degC")
+plotting.panel_label(ax1, "(a)", r"Arrhenius Projection to $130\ ^\circ\mathrm{C}$")
 ax1.set_xlabel(r"Reciprocal temperature $1000 / T_K$ ($\mathrm{K}^{-1}$)")
 ax1.set_ylabel("Insulation life (h)")
 ax1.legend(loc="upper left")
@@ -1699,7 +1746,7 @@ for tc_val, col_c in zip(temps_show, cols_t):
     mu_tc = arr_ln.gamma0 + arr_ln.gamma1 * (1000.0 / (tc_val + 273.15))
     s_curve = special.ndtr(-(np.log(t_surv) - mu_tc) / arr_ln.scale_sigma)
     ls_c = "--" if tc_val == 130.0 else "-"
-    ax2.semilogx(t_surv, s_curve, ls=ls_c, color=col_c, lw=1.55, label=f"{int(tc_val)} degC")
+    ax2.semilogx(t_surv, s_curve, ls=ls_c, color=col_c, lw=1.55, label=rf"${int(tc_val)}\ ^\circ\mathrm{{C}}$")
     mask_t = temp_c == tc_val
     if np.any(failed[mask_t]):
         lo_t = hours[mask_t]
@@ -1721,12 +1768,12 @@ print(f"130 degC naive failures-only OLS median = {np.exp(inter_ols + slope_ols 
     ),
     md(
         """**How to Read Figure 6.1:**
-- **Panel (a)** plots all $40$ Class-B motorettes from `nelson_insulation` (Tier 3 archival benchmark: black circles mark the $17$ exact failures at $170\\text{–}220$ $^\\circ\\mathrm{C}$, warm coral upward triangles mark the $23$ right-censored survivors including all $10$ survivors stacked at $150$ $^\\circ\\mathrm{C}$, $8064$ h) against $1000 / T_K$. Right-censored lognormal MLE estimates $\\hat E_a = 0.855$ $\\mathrm{eV}$ and projects $130$ $^\\circ\\mathrm{C}$ median life $B_{50} = 47135$ h and $B_{10} = 21938$ h (crimson diamond at dotted $130$ $^\\circ\\mathrm{C}$ line, 95 % CI $[11781, 40852]$ h, acceleration factor $89.4\\times$ relative to $220$ $^\\circ\\mathrm{C}$ max stress). By contrast, naive OLS on failed units alone (dotted crimson line) ignores the $150$ $^\\circ\\mathrm{C}$ survivors and predicts a severely biased median of $21001$ h (more than $55$ % downward bias).
+- **Panel (a)** plots all $40$ Class-B motorettes from `nelson_insulation` (archival motorette benchmark: black circles mark the $17$ exact failures at $170\\text{–}220$ $^\\circ\\mathrm{C}$, warm coral upward triangles mark the $23$ right-censored survivors including all $10$ survivors stacked at $150$ $^\\circ\\mathrm{C}$, $8064$ h) against $1000 / T_K$. Right-censored lognormal MLE estimates $\\hat E_a = 0.855$ $\\mathrm{eV}$ and projects $130$ $^\\circ\\mathrm{C}$ median life $B_{50} = 47135$ h and $B_{10} = 21938$ h (crimson diamond at dotted $130$ $^\\circ\\mathrm{C}$ line, 95 % CI $[11781, 40852]$ h, acceleration factor $89.4\\times$ relative to $220$ $^\\circ\\mathrm{C}$ max stress). By contrast, naive OLS on failed units alone (dotted crimson line) ignores the $150$ $^\\circ\\mathrm{C}$ survivors and predicts a severely biased median of $21001$ h (more than $55$ % downward bias).
 - **Panel (b)** shows the parallel horizontal translation of the fitted lognormal survival curves on a logarithmic time axis across $220, 190, 170, 150,$ and $130$ $^\\circ\\mathrm{C}$ (with nonparametric empirical steps overlaid at $170\\text{–}220$ $^\\circ\\mathrm{C}$ and the $0 / 10$ survivor triangle at $150$ $^\\circ\\mathrm{C}$, $8064$ h, where predicted survival is still $86$ %).
 
 ### Case Study 6.2 — Detecting High-Stress Mechanism Shifts (`test_common_shape`) and Capacitor Voltage IPL (`fit_ipl`)
 
-In Figure 6.2, Panel (a) audits a four-temperature polymer aging study where $110, 125,$ and $140$ $^\\circ\\mathrm{C}$ follow normal thermo-oxidative embrittlement (with true $\\beta = 2.8$ shape) while over-stressing at $180$ $^\\circ\\mathrm{C}$ crosses the polymer melting transition into rapid thermal decomposition (with true $\\beta = 6.8$ shape). Panel (b) fits an Inverse Power Law Weibull AFT model (`alt.fit_ipl`) to multilayer ceramic capacitor (MLCC) dielectric endurance across $25, 35, 50,$ and $70$ $\\mathrm{V}$, projecting $B_{10}$ life down to a $12$ $\\mathrm{V}$ automotive rail."""
+In Figure 6.2, Panel (a) audits a four-temperature polymer aging study where $110, 125,$ and $140$ $^\\circ\\mathrm{C}$ follow normal thermo-oxidative embrittlement at true Weibull shape $\\beta = 2.8$ while over-stressing at $180$ $^\\circ\\mathrm{C}$ crosses the polymer melting transition into rapid thermal decomposition at true shape $\\beta = 6.8$. Panel (b) fits an Inverse Power Law Weibull AFT model (`alt.fit_ipl`) to multilayer ceramic capacitor (MLCC) dielectric endurance across $25, 35, 50,$ and $70$ $\\mathrm{V}$, projecting $B_{10}$ life down to a $12$ $\\mathrm{V}$ automotive rail."""
     ),
     code(
         r"""rng_alt = np.random.default_rng(614)
@@ -1784,10 +1831,10 @@ ax1.axhline(
     color=plotting.COLORS["cobalt"],
     ls="--",
     lw=1.3,
-    label=f"110-140 degC pooled beta = {shape_low3.pooled_shape:.2f}",
+    label=rf"110–140 $^\circ\mathrm{{C}}$ pooled $\hat\beta = {shape_low3.pooled_shape:.2f}$",
 )
 ax1.set_xticks(pos_s)
-ax1.set_xticklabels([f"{int(sv)} degC" for sv in shape_all4.stress_levels])
+ax1.set_xticklabels([rf"${int(sv)}\ ^\circ\mathrm{{C}}$" for sv in shape_all4.stress_levels])
 ax1.set_ylabel(r"Estimated Weibull shape $\hat{\beta}$ (-)")
 plotting.panel_label(ax1, "(a)", f"Mechanism Audit (LRT p = {shape_all4.p_value:.1e})")
 ax1.legend(loc="upper left")
@@ -1816,19 +1863,19 @@ print(f"MLCC 12 V IPL projection (n_hat = {ipl_fit.power_n:.2f}, beta_hat = {ipl
     ),
     md(
         """**How to Read Figure 6.2:**
-- **Panel (a)** audits the fitted Weibull shape parameter $\\hat\\beta_k$ across four aging ovens (`alt.test_common_shape`, Tier 2 synthetic mechanism-shift diagnostic). Across $110, 125,$ and $140$ $^\\circ\\mathrm{C}$ (cobalt bars), $\\hat\\beta_k$ remains consistent with a single pooled oxidative mechanism (having $\\hat\\beta_{\\mathrm{pool}} = 2.37, p = 0.604$ across those three ovens). At $180$ $^\\circ\\mathrm{C}$ (crimson bar), thermal decomposition jumps to $\\hat\\beta = 7.34$, driving the four-level likelihood-ratio test to reject shape invariance decisively (with $p = 1.2 \\times 10^{-4}$ significance) and warning the analyst to drop the $180$ $^\\circ\\mathrm{C}$ cell before extrapolating.
-- **Panel (b)** plots MLCC capacitor breakdown times against applied voltage on log-log axes (`alt.fit_ipl`, Tier 2 synthetic recovery test with true $n = 3.6, \\beta = 2.4$ parameters). On log-log coordinates the Inverse Power Law forms parallel straight percentile lines of slope ${-\\hat n} = -3.81$, projecting $12$ $\\mathrm{V}$ $B_{10} = 13944$ h endurance (crimson diamond) with strictly positive 95 % confidence bounds.
+- **Panel (a)** audits the fitted Weibull shape parameter $\\hat\\beta_k$ across four aging ovens (`alt.test_common_shape`, synthetic mechanism-shift diagnostic). Across $110, 125,$ and $140$ $^\\circ\\mathrm{C}$ (cobalt bars), $\\hat\\beta_k$ remains consistent with a single pooled oxidative mechanism at $\\hat\\beta_{\\mathrm{pool}} = 2.37, p = 0.604$. At $180$ $^\\circ\\mathrm{C}$ (crimson bar), thermal decomposition jumps to $\\hat\\beta = 7.34$, driving the four-level likelihood-ratio test to reject shape invariance decisively with $p = 1.2 \\times 10^{-4}$ and warning the analyst to drop the $180$ $^\\circ\\mathrm{C}$ cell before extrapolating.
+- **Panel (b)** plots MLCC capacitor breakdown times against applied voltage on log-log axes (`alt.fit_ipl`, synthetic voltage-endurance benchmark with true $n = 3.6$ and $\\beta = 2.4$ parameters). On log-log coordinates the Inverse Power Law forms parallel straight percentile lines of slope ${-\\hat n} = -3.81$, projecting $12$ $\\mathrm{V}$ $B_{10} = 13944$ h endurance (crimson diamond) with strictly positive 95 % confidence bounds.
 
 ## Conceptual Exploration and Self-Check Questions
 
 <details>
-<summary><strong>Self-Check Question 6.1: Why should confidence intervals on $B_{10}(S_{\\mathrm{use}})$ be constructed via the delta method on $\\ln B_{10}$ and exponentiated rather than computed symmetrically as $\\hat B_{10} \\pm z_{1 - \\alpha/2}\\mathrm{SE}(\\hat B_{10})$?</strong></summary>
+<summary><strong>Question 6.1:</strong> Why should confidence intervals on $B_{10}(S_{\\mathrm{use}})$ be constructed via the delta method on $\\ln B_{10}$ and exponentiated rather than computed symmetrically as $\\hat B_{10} \\pm z_{1 - \\alpha/2}\\mathrm{SE}(\\hat B_{10})$?</summary>
 
 When extrapolating two or three orders of magnitude below accelerated test stresses, the sampling distribution of $\\hat B_{10}$ is strongly right-skewed while $\\ln \\hat B_{10} = \\hat\\gamma_0 + \\hat\\gamma_1 x_{\\mathrm{use}} + \\hat\\sigma w_{0.10}$ is an almost linear function of the unconstrained maximum-likelihood parameters. Direct normal intervals $\\hat B_{10} \\pm 1.96\\mathrm{SE}(\\hat B_{10})$ frequently produce physically impossible negative lower lifetime bounds, whereas exponentiating the log-scale interval $\\exp[\\ln \\hat B_{10} \\pm 1.96\\mathrm{SE}(\\ln \\hat B_{10})]$ respects multiplicative lifetime uncertainty and guarantees strictly positive bounds.
 </details>
 
 <details>
-<summary><strong>Self-Check Question 6.2: In an optimal two-stress or three-stress ALT test plan, why do reliability engineers allocate *more* test specimens to the lowest accelerated stress level than to the highest stress level?</strong></summary>
+<summary><strong>Question 6.2:</strong> In an optimal two-stress or three-stress ALT test plan, why do reliability engineers allocate more test specimens to the lowest accelerated stress level than to the highest stress level?</summary>
 
 The lowest accelerated stress sits closest to $S_{\\mathrm{use}}$ (carrying the largest leverage on extrapolated $\\ln B_{10}(S_{\\mathrm{use}})$ precision) *and* suffers the highest fraction of right-censored survivors within a fixed calendar test budget. Allocating more units to the mildest stress level compensates for censoring so sufficient uncensored failures occur at low stress to pin down the Arrhenius or IPL slope accurately.
 </details>"""
@@ -1853,7 +1900,7 @@ _CH07 = [
         + "\n\n"
         """# 07 · Degradation-Path Reliability and Remaining Useful Life
 
-**Prerequisites:** Independent-increment stochastic processes, Gamma and normal distributions, conditional probability and root finding | **Estimated Study Time:** 60 min
+**Prerequisites:** [Volume I Ch. 02 (Common Distributions)](https://ktwyw.github.io/engstat/notebooks/distributions), [Volume I Ch. 13 (Reliability & B10 Life)](https://ktwyw.github.io/engstat/notebooks/reliability), independent-increment stochastic processes, root finding | **Estimated Study Time:** 60 min
 
 Sixteen nickel–manganese–cobalt (NMC) lithium-ion pouch cells (`battery_degradation`, synthetic teaching dataset, $16$ cells inspected every $\\Delta t = 50$ charge–discharge cycles from $0$ to $500$ cycles) fade gradually toward an automotive end-of-life (EOL) threshold of $D = 20.0$ % capacity loss. At cycle $500$, fifteen of the sixteen cells remain below $20.0$ % loss (spanning $13.0$ % to $19.3$ %), with only Cell 13 just crossing $20.2$ % at the final check.
 
@@ -1879,7 +1926,9 @@ A traditional binary pass/fail life-table analysis sees fifteen right-censored s
 
 ### 1. Wiener Drift–Diffusion Degradation and Inverse-Gaussian First-Passage Time
 
-When a measured degradation indicator $Y(t)$ combines steady wear drift $\\eta > 0$ with reversible environmental or metrology fluctuations scaled by diffusion $\\sigma_B > 0$, $Y(t) = \\eta t + \\sigma_B B(t)$ where $B(t)$ is standard Brownian motion. Over $M$ non-overlapping within-unit inspection intervals $\\Delta t_k > 0$, increments $\\Delta Y_k \\sim \\mathcal{N}(\\eta\\Delta t_k, \\sigma_B^2\\Delta t_k)$ are independent, yielding closed-form maximum-likelihood estimators where total degradation divided by total elapsed time estimates drift $\\hat\\eta$, and time-normalized squared residuals estimate diffusion variance $\\hat\\sigma_B^2$:
+When a measured degradation signal $Y(t)$ combines steady average wear rate $\\eta > 0$ with reversible environmental or instrument jitter scaled by diffusion $\\sigma_B > 0$, we model the path as $Y(t) = \\eta t + \\sigma_B B(t)$ driven by standard Brownian motion $B(t)$.
+
+Over $M$ non-overlapping within-unit inspection intervals $\\Delta t_k > 0$, the increments $\\Delta Y_k \\sim \\mathcal{N}(\\eta\\Delta t_k, \\sigma_B^2\\Delta t_k)$ are independent, yielding two simple closed-form maximum-likelihood estimators: total accumulated wear divided by total elapsed time gives drift $\\hat\\eta$, and the average time-normalized squared residual gives diffusion variance $\\hat\\sigma_B^2$:
 
 $$
 \\hat\\eta = \\frac{\\sum_{k=1}^{M} \\Delta y_k}{\\sum_{k=1}^{M} \\Delta t_k},
@@ -1887,7 +1936,7 @@ $$
 \\hat\\sigma_B^2 = \\frac{1}{M} \\sum_{k=1}^{M} \\frac{(\\Delta y_k - \\hat\\eta\\,\\Delta t_k)^2}{\\Delta t_k}.
 $$
 
-The first-passage time $T = \\inf\\{t > 0 : Y(t) \\ge D\\}$ to cross threshold $D > 0$ follows the **Inverse-Gaussian** distribution $\\mathrm{IG}(\\mu_{\\mathrm{IG}} = D / \\eta, \\lambda_{\\mathrm{IG}} = D^2 / \\sigma_B^2)$ with exact mean $\\mathrm{MTTF} = D / \\eta$ and cumulative distribution function:
+The first-passage time $T = \\inf\\{t > 0 : Y(t) \\ge D\\}$ to cross end-of-life threshold $D > 0$ obeys the **Inverse-Gaussian** distribution $\\mathrm{IG}(\\mu_{\\mathrm{IG}} = D / \\eta, \\lambda_{\\mathrm{IG}} = D^2 / \\sigma_B^2)$ with mean $\\mathrm{MTTF} = D / \\eta$ and exact cumulative failure distribution:
 
 $$
 F_{T,\\mathrm{W}}(t; D) = \\Phi\\!\\left(\\frac{\\eta t - D}{\\sigma_B\\sqrt{t}}\\right)
@@ -1896,7 +1945,9 @@ $$
 
 ### 2. Monotone Gamma Degradation Process
 
-Irreversible physical damage mechanisms — corrosion wall loss, fatigue crack extension, and SEI lithium inventory loss — never heal spontaneously (requiring $\\Delta Y_k > 0$ strictly). A stationary **Gamma degradation process** models independent increments as $\\Delta Y_k \\sim \\mathrm{Gamma}(\\alpha\\Delta t_k, \\beta)$ with shape rate $\\alpha > 0$, scale $\\beta > 0$, mean wear rate $\\alpha\\beta$, and variance rate $\\alpha\\beta^2$. Because sample paths $Y(t)$ are strictly monotonically non-decreasing, the unit has failed by time $t$ *if and only if* $Y(t) \\ge D$. Evaluating the upper tail of $Y(t) \\sim \\mathrm{Gamma}(\\alpha t, \\beta)$ gives the exact first-passage CDF in terms of the regularized upper incomplete gamma function $Q(a, x) = \\Gamma(a, x)/\\Gamma(a)$ (`scipy.special.gammaincc`):
+Irreversible physical damage mechanisms — corrosion wall loss, fatigue crack extension, and SEI lithium inventory loss — never heal spontaneously, requiring $\\Delta Y_k > 0$ on every step. A stationary **Gamma degradation process** models independent increments as $\\Delta Y_k \\sim \\mathrm{Gamma}(\\alpha\\Delta t_k, \\beta)$ with shape rate $\\alpha > 0$, jump scale $\\beta > 0$, mean wear rate $\\alpha\\beta$, and variance rate $\\alpha\\beta^2$.
+
+Because sample paths $Y(t)$ never move backward, a cell has crossed threshold $D$ by cycle $t$ *if and only if* its current state satisfies $Y(t) \\ge D$. Evaluating the upper tail of $Y(t) \\sim \\mathrm{Gamma}(\\alpha t, \\beta)$ gives the exact first-passage CDF via the regularized upper incomplete gamma function $\\Gamma(\\alpha t, D/\\beta)/\\Gamma(\\alpha t)$ (`scipy.special.gammaincc`):
 
 $$
 F_{T,\\Gamma}(t; D) = \\mathbb{P}(T \\le t) = \\mathbb{P}\\bigl(Y(t) \\ge D\\bigr)
@@ -1930,7 +1981,8 @@ Below we extract all $16 \\times 10 = 160$ within-cell $50$ cycle capacity-fade 
 > - **Unphysical negative increments in low-drift Wiener fits:** Over a step $\\Delta t$, a Wiener model predicts negative ("self-healing") degradation with probability $\\Phi(-\\eta\\sqrt{\\Delta t}/\\sigma_B)$; whenever wear is physically monotone and $\\eta\\sqrt{\\Delta t}/\\sigma_B \\lesssim 2.5$, prefer `fit_gamma_process`."""
     ),
     code(
-        r"""bat = datasets.load("battery_degradation")
+        r"""# Load synthetic NMC Li-ion pouch-cell capacity-fade trajectories [SYNTHETIC TEACHING DATASET]
+bat = datasets.load("battery_degradation")
 cells = bat["cell_id"]
 cyc_all = bat["cycles"].astype(float)
 loss_all = bat["capacity_loss_pct"].astype(float)
@@ -1985,7 +2037,7 @@ print("\n" + w_pkg.summary())"""
 
 ### Case Study 7.1 — Pre-Failure Fleet Qualification Across 16 NMC Pouch Cells (`battery_degradation`)
 
-Figure 7.1 plots all $16$ measured capacity-fade trajectories of `battery_degradation` (Tier 2 synthetic recovery dataset generated with true $\\alpha = 0.11$ $\\text{cycle}^{-1}$, $\\beta = 0.30$ %, with $15$ of $16$ cells still below $20.0$ % at cycle $500$ end-of-test) alongside the projected Gamma-process 10th–90th percentile trajectory fan through cycle $780$, and compares the resulting Gamma and Wiener fleet first-passage cycle-life distributions in Panel (b)."""
+Figure 7.1 plots all $16$ measured capacity-fade trajectories of `battery_degradation` (synthetic cyclic-aging benchmark generated with true $\\alpha = 0.11$ $\\text{cycle}^{-1}$, $\\beta = 0.30$ %, with $15$ of $16$ cells still below $20.0$ % at cycle $500$ end-of-test) alongside the projected Gamma-process 10th–90th percentile trajectory fan through cycle $780$, and compares the resulting Gamma and Wiener fleet first-passage cycle-life distributions in Panel (b)."""
     ),
     code(
         r"""t_proj = np.linspace(1.0, 780.0, 220)
@@ -2019,7 +2071,7 @@ plotting.panel_label(ax1, "(a)", "16 NMC Li-Ion Fade Paths")
 ax1.set_xlabel("Charge-discharge cycles (-)")
 ax1.set_ylabel("Capacity loss (%)")
 ax1.set_xlim(0, 780)
-ax1.set_ylim(0, 31)
+ax1.set_ylim(0.0, 33.5)
 ax1.legend(loc="upper left")
 
 # Panel (b): Fleet first-passage failure CDF (Gamma vs Wiener)
@@ -2041,7 +2093,7 @@ print(f"Fleet cycle-life quantiles: Gamma B10 = {g_pkg.b_life(10):.1f}, B50 = {g
     ),
     md(
         """**How to Read Figure 7.1:**
-- **Panel (a)** displays the $16$ NMC pouch-cell trajectories observed up to $500$ cycles (`battery_degradation`, Tier 2 synthetic recovery test), with $15$ of $16$ cells still below the dashed crimson $20.0$ % EOL threshold (only Cell 13 reaches $20.20$ % at cycle $500$ end-of-test). Fitting the $160$ strictly positive $50$ cycle increments recovers $\\hat\\alpha = 0.1090$ $\\text{cycle}^{-1}$ and $\\hat\\beta = 0.3006$ %, projecting the mean fade line and 10th–90th percentile trajectory fan across the $20.0$ % threshold between $520$ and $720$ cycles.
+- **Panel (a)** displays the $16$ NMC pouch-cell trajectories observed up to $500$ cycles (`battery_degradation`, synthetic cyclic-aging benchmark), with $15$ of $16$ cells still below the dashed crimson $20.0$ % EOL threshold (only Cell 13 reaches $20.20$ % at cycle $500$ end-of-test). Fitting the $160$ strictly positive $50$ cycle increments recovers $\\hat\\alpha = 0.1090$ $\\text{cycle}^{-1}$ and $\\hat\\beta = 0.3006$ %, projecting the mean fade line and 10th–90th percentile trajectory fan across the $20.0$ % threshold between $520$ and $720$ cycles.
 - **Panel (b)** plots the resulting fleet first-passage cumulative failure distributions $F_T(t)$ for both the monotone Gamma process (`B10 = 520.2` cycles, `B50 = 613.5` cycles) and the Wiener Inverse-Gaussian approximation (`B10 = 511.8` cycles), demonstrating tight fleet reliability qualification when $15 / 16$ test cells remain right-censored.
 
 ### Case Study 7.2 — Live Online Remaining Useful Life (RUL) Updating as Individual Cells Age
@@ -2130,13 +2182,13 @@ for ct, yc, r_obj in ruls_c1:
         """## Conceptual Exploration and Self-Check Questions
 
 <details>
-<summary><strong>Self-Check Question 7.1: Why does the variance of Remaining Useful Life shrink linearly with remaining degradation margin $D - y_c$ under both Wiener and stationary Gamma processes?</strong></summary>
+<summary><strong>Question 7.1:</strong> Why does the variance of Remaining Useful Life shrink linearly with remaining degradation margin $D - y_c$ under both Wiener and stationary Gamma processes?</summary>
 
 For a Wiener process, conditional RUL follows $\\mathrm{IG}(\\mu = D_{\\mathrm{rem}} / \\eta, \\lambda = D_{\\mathrm{rem}}^2 / \\sigma_B^2)$, whose exact variance is $\\mu^3 / \\lambda = D_{\\mathrm{rem}}\\sigma_B^2 / \\eta^3$ — strictly proportional to $D_{\\mathrm{rem}} = D - y_c$. Intuitively, uncertainty already realized in the historical trajectory $[0, t_c]$ is locked in once $Y(t_c) = y_c$ is measured; only future diffusion across the remaining distance $D - y_c$ remains random.
 </details>
 
 <details>
-<summary><strong>Self-Check Question 7.2: If solid-state diffusion causes battery capacity fade to scale with $\\sqrt{t}$ rather than linearly with cycle count $t$, how can we still apply a stationary Gamma degradation process?</strong></summary>
+<summary><strong>Question 7.2:</strong> If solid-state diffusion causes battery capacity fade to scale with $\\sqrt{t}$ rather than linearly with cycle count $t$, how can we still apply a stationary Gamma degradation process?</summary>
 
 Transform the time coordinate via a monotone physical time-scale change $\\tilde t = t^q$ (with $q = 0.5$ for parabolic SEI diffusion growth). A non-stationary Gamma process with shape function $A(t) = \\alpha t^q$ becomes an exact stationary Gamma process with constant shape rate $\\alpha$ against transformed age $\\tilde t$, so `fit_gamma_process` can be applied directly to `times = cycles**0.5` and mapped back via $T = \\tilde T^{1/q}$.
 </details>"""
@@ -2160,7 +2212,7 @@ _CH08 = [
         + "\n\n"
         """# 08 · Repairable Systems: Crow–AMSAA Processes and MCF
 
-**Prerequisites:** Homogeneous vs. non-homogeneous Poisson processes, Weibull vs. power-law intensity distinction, maximum-likelihood estimation | **Estimated Study Time:** 60 min
+**Prerequisites:** [Volume I Ch. 02 (Poisson & Exponential Laws)](https://ktwyw.github.io/engstat/notebooks/distributions), [Volume I Ch. 13 (Component Weibull Reliability)](https://ktwyw.github.io/engstat/notebooks/reliability), non-homogeneous Poisson processes, maximum-likelihood estimation | **Estimated Study Time:** 60 min
 
 Ascher and Feingold's archival maintenance log of the USS *Halfbeak* No. 3 main propulsion diesel engine (`uss_halfbeak`, published archival benchmark, $m = 71$ unscheduled breakdowns recorded over $T = 25518$ cumulative operating hours) illustrates one of the costliest errors in industrial reliability engineering — **Ascher's renewal fallacy**.
 
@@ -2185,7 +2237,7 @@ When a 20 000 hour marine diesel engine or refinery compressor suffers a cracked
 
 Track a single repairable asset across cumulative operating age $t \\in (0, T]$ with ordered failure timestamps $0 < t_1 \\le t_2 \\le \\dots \\le t_m \\le T$. Under ideal **minimal repair**, each repair restores the asset to the exact failure intensity $\\lambda(t)$ (also called ROCOF) it had immediately before breaking down, generating a **Non-Homogeneous Poisson Process (NHPP)** with expected cumulative failure count $\\Lambda(t) = \\int_0^t \\lambda(u)\\mathrm{d}u$.
 
-Before fitting any reliability model, we test the stationary Homogeneous Poisson Process null hypothesis (testing $H_0 \\colon \\lambda(t) = \\lambda_0$, constant rate) via the **Laplace centroid statistic** $U$. Under $H_0$, event timestamps are distributed uniformly across $(0, T]$ with expected centroid $T / 2$ and single-event variance $T^2 / 12$ (for failure-truncated logs ending right at $T = t_m$, conditioning on $t_m$ leaves the first $m^{\\ast} = m - 1$ events uniform on $(0, t_m)$, whereas time-truncated logs at fixed $T > t_m$ use all $m^{\\ast} = m$ events):
+Before fitting any parametric curve, we check whether breakdown intensity is staying flat under $H_0 \\colon \\lambda(t) = \\lambda_0$ using the **MIL-HDBK-189 Laplace centroid statistic** $U$. Under constant-rate operation, failures arrive uniformly across $(0, T]$ with expected average timestamp $T / 2$ and single-event variance $T^2 / 12$; comparing the observed failure centroid $\\bar t_{m^{\\ast}}$ against $T / 2$ (using $m^{\\ast} = m - 1$ interior events when observation ends at failure $T = t_m$, or $m^{\\ast} = m$ when stopped at fixed clock horizon $T > t_m$ after the last event) produces a standard normal $Z$ score:
 
 $$
 U = \\frac{\\bar t_{m^{\\ast}} - T / 2}{T / \\sqrt{12\\,m^{\\ast}}} \\;\\xrightarrow{H_0}\\; \\mathcal{N}(0, 1).
@@ -2301,7 +2353,7 @@ print(f"\nCost-minimizing overhaul interval (C_ov=$28k, C_mr=$2.5k): {tau_opt_pk
 
 ### Case Study 8.1 — USS *Halfbeak* Diesel Engine Wear-Out vs. Ascher's Naive Renewal Fallacy
 
-Figure 8.1 plots the archival USS *Halfbeak* cumulative failure history (`uss_halfbeak`, Tier 3 archival published benchmark from Ascher & Feingold 1984, $71$ events up to $25.518$ kh) alongside the fitted Crow–AMSAA power-law expectation $\\hat\\Lambda(t)$ and the straight-line i.i.d. renewal / HPP assumption, while Panel (b) contrasts the steeply rising instantaneous failure intensity $\\hat\\lambda(t)$ against the naive average rate $m / T$."""
+Figure 8.1 plots the archival USS *Halfbeak* cumulative failure history (`uss_halfbeak`, archival published benchmark from Ascher & Feingold 1984, $71$ events up to $25.518$ kh) alongside the fitted Crow–AMSAA power-law expectation $\\hat\\Lambda(t)$ and the straight-line i.i.d. renewal / HPP assumption, while Panel (b) contrasts the steeply rising instantaneous failure intensity $\\hat\\lambda(t)$ against the naive average rate $m / T$."""
     ),
     code(
         r"""t_kh = t_hb / 1000.0
@@ -2373,7 +2425,7 @@ print(f"At T = 25,518 h: Crow-AMSAA instantaneous MTBF = {ca_pkg.mtbf_instantane
     ),
     md(
         """**How to Read Figure 8.1:**
-- **Panel (a)** plots the $71$ cumulative unscheduled breakdowns of the USS *Halfbeak* propulsion diesel engine (`uss_halfbeak`, Tier 3 archival benchmark, black staircase). Rather than tracking the dashed crimson straight line implied by an i.i.d. renewal or stationary Poisson assumption (rejected with Laplace $U = +7.20, p = 6.2 \\times 10^{-13}$ significance), breakdown frequency bends steeply upward along the cobalt Crow–AMSAA curve $\\hat\\Lambda(t) = (t / 5185.2)^{2.675}$ (with 95 % pivotal $\\beta$ CI $[2.06, 3.29]$ bounds).
+- **Panel (a)** plots the $71$ cumulative unscheduled breakdowns of the USS *Halfbeak* propulsion diesel engine (`uss_halfbeak`, archival propulsion-engine benchmark, black staircase). Rather than tracking the dashed crimson straight line implied by an i.i.d. renewal or stationary Poisson assumption (rejected at Laplace $U = +7.20$ and $p = 6.2 \\times 10^{-13}$ level), breakdown frequency bends steeply upward along the cobalt Crow–AMSAA curve $\\hat\\Lambda(t) = (t / 5185.2)^{2.675}$ with 95 % pivotal $\\beta$ CI $[2.06, 3.29]$.
 - **Panel (b)** converts $\\hat\\Lambda(t)$ into the instantaneous Rate of Occurrence of Failures $\\hat\\lambda(t)$ per $1000$ operating hours. Treating the $71$ gaps as exchangeable i.i.d. lifetimes predicts a flat rate of $2.78$ failures per $1000$ h (mean gap $359.4$ h), whereas actual late-life intensity at $25.5$ kh has surged to $7.44$ failures per $1000$ h — shrinking instantaneous MTBF down to just $134.4$ h.
 
 ### Case Study 8.2 — Staggered Slurry-Pump Fleet MCF and Preventive Overhaul Cost Optimization
@@ -2427,20 +2479,20 @@ print(f"Optimal overhaul age tau* = {tau_opt_pkg:,.0f} h: min cost = {cost_min_h
     ),
     md(
         """**How to Read Figure 8.2:**
-- **Panel (a)** displays Nelson's nonparametric Mean Cumulative Function (cobalt step curve) and its 95 % Lawless–Nadeau log-confidence band (pale ice shading) across $14$ chemical slurry pumps with staggered service ages between $4.5$ kh and $12.0$ kh (coral triangles, Tier 2 synthetic recovery test). Even though individual pumps drop out of the risk set $R(t)$ as their censoring ages pass, $\\widehat{\\mathrm{MCF}}(t)$ tracks the true underlying fleet expectation $(t / 2600)^{1.85}$ (dashed crimson) without bias.
+- **Panel (a)** displays Nelson's nonparametric Mean Cumulative Function (cobalt step curve) and its 95 % Lawless–Nadeau log-confidence band (pale ice shading) across $14$ chemical slurry pumps with staggered service ages between $4.5$ kh and $12.0$ kh (coral triangles, synthetic staggered-fleet benchmark). Even though individual pumps drop out of the risk set $R(t)$ as their censoring ages pass, $\\widehat{\\mathrm{MCF}}(t)$ tracks the true underlying fleet expectation $(t / 2600)^{1.85}$ (dashed crimson) without bias.
 - **Panel (b)** decomposes expected hourly maintenance cost $c(\\tau)$ on the USS *Halfbeak* engine into declining overhaul amortization $C_{\\mathrm{ov}} / \\tau$ (dashed cerulean) plus accelerating breakdown repair cost $C_{\\mathrm{mr}}\\hat\\Lambda(\\tau) / \\tau$ (dashed coral). Their sum reaches a sharp economic minimum at $\\tau^{\\ast} = 10.55$ kh (giving $4.24$ USD/h, crimson diamond), whereas running the engine without overhaul out to $25.52$ kh nearly doubles hourly cost to $8.05$ USD/h."""
     ),
     md(
         """## Conceptual Exploration and Self-Check Questions
 
 <details>
-<summary><strong>Self-Check Question 8.1: Why does `optimal_overhaul_time` raise a `ValueError` whenever $\\hat\\beta \\le 1$?</strong></summary>
+<summary><strong>Question 8.1:</strong> Why does `optimal_overhaul_time` raise a `ValueError` whenever $\\hat\\beta \\le 1$?</summary>
 
-When $\\beta = 1$ (constant failure rate), minimal repair and full overhaul both leave the system with the exact same future failure rate $\\lambda_0$, so paying $C_{\\mathrm{ov}}$ ahead of time wastes money (since $c(\\tau) = C_{\\mathrm{ov}}/\\tau + C_{\\mathrm{mr}}\\lambda_0$ decreases strictly as $\\tau \\to \\infty$ grows). Worse, when $\\beta < 1$ (infant-mortality reliability growth), overhauling resets an engine that has already survived early manufacturing shake-out back to its highest-risk infant state, increasing failure frequency. Preventive age-based overhaul is economically rational *only* under genuine wear-out (where $\\beta > 1$ holds).
+When $\\beta = 1$ (constant failure rate), minimal repair and full overhaul both leave the system with the exact same future failure rate $\\lambda_0$, so paying $C_{\\mathrm{ov}}$ ahead of time wastes money (since $c(\\tau) = C_{\\mathrm{ov}}/\\tau + C_{\\mathrm{mr}}\\lambda_0$ decreases strictly as $\\tau \\to \\infty$ grows). Worse, when $\\beta < 1$ (infant-mortality reliability growth), overhauling resets an engine that has already survived early manufacturing shake-out back to its highest-risk infant state, increasing failure frequency. Preventive age-based overhaul is economically rational *only* under genuine wear-out where $\\beta > 1$.
 </details>
 
 <details>
-<summary><strong>Self-Check Question 8.2: Why do Lawless–Nadeau MCF confidence bands widen noticeably near the right-hand tail of Figure 8.2(a)?</strong></summary>
+<summary><strong>Question 8.2:</strong> Why do Lawless–Nadeau MCF confidence bands widen noticeably near the right-hand tail of Figure 8.2(a)?</summary>
 
 Each MCF step increment $\\Delta\\widehat{\\mathrm{MCF}}(t_j) = d_j / R(t_j)$ divides by the number of systems $R(t_j)$ still observed up to age $t_j$. As younger pumps hit their censoring ages $C_k$ and exit the risk set, $R(t_j)$ drops from $14$ down toward $2\\text{–}3$ senior units, increasing incremental sampling variance proportionally to $1 / R(t_j)^2$.
 </details>"""
@@ -2451,7 +2503,9 @@ Each MCF step increment $\\Delta\\widehat{\\mathrm{MCF}}(t_j) = d_j / R(t_j)$ di
 
 1. **Ascher, H., & Feingold, H.** (1984). *Repairable Systems Reliability: Modeling, Inference, Misconceptions and Their Causes*. Marcel Dekker. ISBN 978-0-8247-7276-5.
 2. **Crow, L. H.** (1974). Reliability analysis for complex, repairable systems. In F. Proschan & R. J. Serfling (Eds.), *Reliability and Biometry* (pp. 379–410). SIAM. ISBN 978-0-89871-031-1.
-3. **Nelson, W. B.** (2003). *Recurrent Events Data Analysis for Product Repairs, Disease Recurrences, and Other Applications*. ASA-SIAM. https://doi.org/10.1137/1.9780898718454"""
+3. **Lawless, J. F., & Nadeau, C.** (1995). Some simple robust methods for the analysis of recurrent events. *Technometrics*, **37**(2), 158–168. https://doi.org/10.1080/00401706.1995.10484300
+4. **MIL-HDBK-189** (1981). *Reliability Growth Management*. U.S. Department of Defense, Washington, DC.
+5. **Nelson, W. B.** (2003). *Recurrent Events Data Analysis for Product Repairs, Disease Recurrences, and Other Applications*. ASA-SIAM. https://doi.org/10.1137/1.9780898718454"""
     ),
 ]
 

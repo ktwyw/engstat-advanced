@@ -20,11 +20,11 @@ EXERCISES: dict[str, list[str]] = {
     ],
     '04_profiles_and_changepoints': [
         '**[Verify]** Transform `carreau_flow_profiles` into log-viscosity versus log-shear-rate coordinates, run `changepoint.profile_monitor` using the first 22 batches as baseline, and verify that all 6 out-of-control molecular-weight and polydispersity batches (`23`–`28`) trigger profile alarms.',
-        '**[Diagnose]** Simulate a three-regime catalytic reactor pressure-drop log with two step jumps and compare `changepoint.pelt` under penalty multipliers spanning $0.5 \\ln N$ to $4 \\ln N$, showing how under-penalization fragments noise while BIC (with $\\approx 2 \\ln N$ for mean-only shifts) recovers the true regime boundaries.',
+        '**[Diagnose]** Simulate a three-regime catalytic reactor pressure-drop log with two step jumps and compare `changepoint.pelt` under penalty multipliers spanning $0.5 \\ln N$ to $4 \\ln N$, showing how under-penalization fragments noise while BIC at $2 \\ln N$ for mean-only shifts recovers the true regime boundaries.',
         '**[Extend — Implement It Yourself]** Write a self-contained dynamic-programming mean-shift segmentation solver in plain NumPy for fixed penalty $\\beta_{\\mathrm{pen}}$ and verify that its detected change-points and total penalized cost match `changepoint.pelt`.',
     ],
     '05_interval_censoring_competing_risks': [
-        '**[Diagnose]** Simulate 200 elastomer seal failure times from a Weibull distribution (with $\\beta = 2.6, \\eta = 1200$ h) inspected only every $\\Delta t = 300$ h. Compare right-endpoint substitution, midpoint substitution, and exact interval-censored likelihood (`censored.fit_interval`) on $\\hat\\beta$ and $\\hat B_{10}$.',
+        '**[Diagnose]** Simulate 200 elastomer seal failure times from a Weibull distribution having $\\beta = 2.6$ and $\\eta = 1200$ h, inspected only every $\\Delta t = 300$ h. Compare right-endpoint substitution, midpoint substitution, and exact interval-censored likelihood (`censored.fit_interval`) on $\\hat\\beta$ and $\\hat B_{10}$.',
         '**[Verify]** On a dual-mode catalyst tube dataset failing either by thermal sintering (Cause 1) or weld creep (Cause 2) plus surviving censored tubes, verify that Aalen–Johansen Cumulative Incidence Functions (`censored.competing_risks`) satisfy $\\hat S(t) + \\mathrm{CIF}\\mathstrut_1(t) + \\mathrm{CIF}\\mathstrut_2(t) = 1$ at every event time whereas naive $1 - \\hat S_{\\mathrm{KM}, k}(t)$ sums exceed $1 - \\hat S(t)$.',
         '**[Extend — Implement It Yourself]** Implement Turnbull\'s self-consistent EM loop over candidate equivalence intervals in plain NumPy and verify convergence against `censored.turnbull` on periodic heat-exchanger tube inspection intervals.',
     ],

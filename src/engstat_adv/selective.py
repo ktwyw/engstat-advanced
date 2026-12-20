@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ._common import as_1d, as_2d, as_real_float, check_alpha, table
+from ._common import _reject_bool_complex, as_1d, as_2d, as_real_float, check_alpha, table
 
 __all__ = [
     "ConformalIntervalResult",
@@ -201,7 +201,7 @@ def conformal_split(
             raise ValueError("scale_cal and scale_new must contain strictly positive values.")
 
     scores = np.abs(yc - yhc) / sc
-    k = math.ceil((n_cal + 1) * (1.0 - a))
+    k = max(1, math.ceil((n_cal + 1) * (1.0 - a) - 1e-12))
 
     if k > n_cal:
         q_val = float("inf")
@@ -242,13 +242,33 @@ def jackknife_plus_linear(
 
     Uses thin-SVD Sherman-Morrison leave-one-out updates (Barber, Candès, Ramdas & Tibshirani, 2021)
     with unpenalized intercept when ``add_intercept=True`` so intervals remain location-invariant.
+    Accepts 2D ``X_new`` of shape ``(m, p)``, or 1D ``X_new`` of shape ``(m,)`` when ``p == 1``
+    (or shape ``(p,)`` representing a single ``(1, p)`` test point when ``p > 1``).
     """
     X_tr = as_2d(X_train, "X_train", min_rows=2, min_cols=1)
     n, p = X_tr.shape
     y_tr = as_1d(y_train, "y_train", min_n=n)
     if y_tr.size != n:
         raise ValueError(f"y_train length ({y_tr.size}) must match X_train rows ({n}).")
-    X_te = as_2d(X_new, "X_new", min_rows=1, min_cols=p)
+
+    raw_new = np.asarray(X_new)
+    _reject_bool_complex(raw_new, "X_new")
+    arr_new = np.asarray(raw_new, dtype=float)
+    if arr_new.ndim == 1:
+        if not np.isfinite(arr_new).all():
+            raise ValueError("X_new must contain only finite numeric values.")
+        if arr_new.size == 0:
+            raise ValueError("X_new must not be empty.")
+        if p == 1:
+            arr_new = arr_new[:, None]
+        elif arr_new.size == p:
+            arr_new = arr_new[None, :]
+        else:
+            raise ValueError(
+                f"1D X_new of length {arr_new.size} does not match X_train column count ({p}); "
+                f"pass shape (m, {p}) or ({p},)."
+            )
+    X_te = as_2d(arr_new, "X_new", min_rows=1, min_cols=p)
     if X_te.shape[1] != p:
         raise ValueError(f"X_new must have {p} columns to match X_train, got {X_te.shape[1]}.")
 
@@ -300,8 +320,10 @@ def jackknife_plus_linear(
         cross_h = base_h + (Z_new @ U.T)  # (m, n): x_new^T (X^T X)^{-1} x_i
     else:
         U, s, Vt = np.linalg.svd(Xc, full_matrices=False)
-        # Stable s / (s^2 + lam) and s^2 / (s^2 + lam) without s^2 overflow
-        f_sv = np.where(s > 1e150, 1.0 / s, s / (s * s + lam))
+        # Stable s / (s^2 + lam) and s^2 / (s^2 + lam) without s^2 overflow or eager 1/0 warnings
+        s_safe = np.where(s > 1e150, s, 1.0)
+        s_lo = np.where(s > 1e150, 0.0, s)
+        f_sv = np.where(s > 1e150, 1.0 / s_safe, s_lo / (s_lo * s_lo + lam))
         w_sv = s * f_sv
         uty = U.T @ yc
         beta_c = Vt.T @ (f_sv * uty)
@@ -323,7 +345,7 @@ def jackknife_plus_linear(
     y_hat_loo_new = y_hat_new[:, None] - cross_h * loo_shift[None, :]  # (m, n)
 
     m_new = X_te.shape[0]
-    k_up = math.ceil((n + 1) * (1.0 - a))
+    k_up = max(1, math.ceil((n + 1) * (1.0 - a) - 1e-12))
     if k_up > n:
         return ConformalIntervalResult(
             lower=np.full(m_new, -np.inf, dtype=float),

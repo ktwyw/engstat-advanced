@@ -16,6 +16,15 @@ from ._common import (
     table,
 )
 
+__all__ = [
+    "MCMCResult",
+    "ensemble_sampler",
+    "ess_mcmc",
+    "hmc",
+    "metropolis",
+    "split_rhat",
+]
+
 
 def _validate_chains(chains: np.ndarray) -> np.ndarray:
     """Validate a 3D MCMC chain array of shape ``(n_chains, n_draws, n_dim)``."""
@@ -507,10 +516,7 @@ def hmc(
 
     grad_fn = grad_log_prob_fn if grad_log_prob_fn is not None else (lambda q: _finite_diff_grad(log_prob_fn, q))
 
-    if bi >= 50:
-        base_inv_m = _estimate_initial_inv_mass(log_prob_fn, th0)
-    else:
-        base_inv_m = np.ones(d, dtype=float)
+    base_inv_m = _estimate_initial_inv_mass(log_prob_fn, th0)
 
     rng = np.random.default_rng(sd_seed)
     init_scale = np.sqrt(base_inv_m)

@@ -121,7 +121,7 @@ def _ig_cdf_array(t: np.ndarray, dist_rem: float, drift: float, sigma_b: float) 
         denom = sigma_b * np.sqrt(tp)
         z1 = (drift * tp - dist_rem) / denom
         z2 = -(drift * tp + dist_rem) / denom
-        # Notice 2*drift*dist_rem/sigma_b^2 + log_ndtr(z2) <= -0.5 * z1^2 <= 0 ALWAYS!
+        # Notice 2*drift*dist_rem/sigma_b^2 + log_ndtr(z2) <= -0.5 * z1^2 <= 0 always.
         log_term2 = (2.0 * drift * dist_rem) / (sigma_b * sigma_b) + special.log_ndtr(z2)
         cdf_p = special.ndtr(z1) + np.exp(np.minimum(log_term2, 0.0))
         out[pos_m] = np.clip(cdf_p, 0.0, 1.0)

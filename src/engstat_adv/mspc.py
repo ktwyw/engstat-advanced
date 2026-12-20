@@ -8,11 +8,12 @@ Dunia & Qin (1998) single-sensor reconstruction fault isolation.
 
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import dataclass
 
 import numpy as np
-from scipy import stats
+from scipy import optimize, stats
 
 from ._common import (
     as_1d,
@@ -91,6 +92,146 @@ def _whiten_centered(
 ) -> np.ndarray:
     """Map centered observations Yc (n, p) to whitened coordinates W with ||W_i||^2 = T^2_i."""
     return ((Yc / d_total) @ V_R) / np.sqrt(eigvals_R)
+
+
+def _fit_whitener_phase1_diff(
+    X_base: np.ndarray,
+    name: str = "X",
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Estimate Phase I mean and Holmes-Mergen / Sullivan-Woodall successive-difference covariance.
+
+    Falls back to standard sample covariance only if ``m < p + 2`` or if the successive-difference
+    matrix is rank-deficient.
+    """
+    m, p = X_base.shape
+    if m < p + 2:
+        return _fit_whitener_from_samples(X_base, name)
+
+    mean, Xc = _two_pass_mean_2d(X_base)
+    V = np.diff(Xc, axis=0)
+    v_max = np.max(np.abs(V), axis=0)
+    if np.any(v_max <= 0.0) or not np.all(np.isfinite(v_max)):
+        return _fit_whitener_from_samples(X_base, name)
+
+    Vn = V / v_max
+    denom = 2.0 * float(m - 1)
+    G = (Vn.T @ Vn) / denom
+    G = 0.5 * (G + G.T)
+    diag_g = np.diag(G)
+    if np.any(diag_g <= 0.0):
+        return _fit_whitener_from_samples(X_base, name)
+
+    d_g = np.sqrt(diag_g)
+    R = G / np.outer(d_g, d_g)
+    R = 0.5 * (R + R.T)
+    eigvals_R, V_R = np.linalg.eigh(R)
+    if float(eigvals_R[0]) <= 1e-12 * float(eigvals_R[-1]):
+        return _fit_whitener_from_samples(X_base, name)
+
+    d_total = v_max * d_g
+    cov = (V.T @ V) / denom
+    cov = 0.5 * (cov + cov.T)
+    return mean, cov, d_total, eigvals_R, V_R
+
+
+_GL28_U, _GL28_W = np.polynomial.legendre.leggauss(28)
+_GL28_U01 = 0.5 * (_GL28_U + 1.0)
+_GL28_W01 = 0.5 * _GL28_W
+
+
+def _mcusum_arl0_radial(h: float, p: int, k: float) -> float:
+    """Exact in-control ARL0 of Crosier (1988) MCUSUM via 28-node Gauss-Legendre radial Nystrom chain."""
+    u = h * _GL28_U01
+    w = h * _GL28_W01
+    states = np.r_[0.0, u]
+    nc = states[:, None] ** 2
+    p0 = stats.ncx2.cdf(k * k, df=p, nc=states**2)
+    c_nodes = u + k
+    pdf_c = 2.0 * c_nodes[None, :] * stats.ncx2.pdf((c_nodes**2)[None, :], df=p, nc=nc)
+    K = np.empty((29, 29), dtype=float)
+    K[:, 0] = p0
+    K[:, 1:] = pdf_c * w[None, :]
+    row_exit = 1.0 - np.sum(K, axis=1)
+    if float(np.max(row_exit)) <= 1e-12:
+        return 1e15
+    try:
+        arl = float(np.linalg.solve(np.eye(29) - K, np.ones(29))[0])
+    except np.linalg.LinAlgError:
+        return 1e15
+    return arl if arl > 0.0 and math.isfinite(arl) else 1e15
+
+
+@functools.lru_cache(maxsize=128)
+def _calibrate_mcusum_h(p: int, k: float, arl0: float) -> float:
+    """Solve exact Crosier (1988) radial Markov-chain decision interval ``h`` achieving ``ARL0 == arl0``."""
+    lo = 1e-4
+    while _mcusum_arl0_radial(lo, p, k) >= arl0 and lo > 1e-12:
+        lo *= 0.25
+    chi_seed = float(stats.chi2.ppf(1.0 - 1.0 / max(arl0, 2.0), df=p))
+    hi = max(0.5, math.sqrt(max(chi_seed, 0.25)))
+    while _mcusum_arl0_radial(hi, p, k) < arl0:
+        lo = hi
+        hi *= 1.35
+    return float(optimize.brentq(lambda hv: _mcusum_arl0_radial(hv, p, k) - arl0, lo, hi, xtol=1e-5, rtol=1e-6))
+
+
+def _mewma_arl0_radial(ucl: float, p: int, lam: float) -> float:
+    """In-control ARL0 of time-varying-covariance MEWMA via Runger-Prabhu (1996) radial Nystrom chain."""
+    if lam >= 1.0:
+        sf = float(stats.chi2.sf(ucl, df=p))
+        return 1e15 if sf <= 1e-15 else 1.0 / sf
+
+    q_inf = math.sqrt(ucl / (lam * (2.0 - lam)))
+    q_nodes = q_inf * _GL28_U01
+    w_inf = q_inf * _GL28_W01
+    nc_inf = ((1.0 - lam) * q_nodes[:, None]) ** 2
+    K_inf = 2.0 * q_nodes[None, :] * stats.ncx2.pdf((q_nodes**2)[None, :], df=p, nc=nc_inf) * w_inf[None, :]
+    if float(np.max(1.0 - np.sum(K_inf, axis=1))) <= 1e-12:
+        return 1e15
+    try:
+        L_vec = np.linalg.solve(np.eye(28) - K_inf, np.ones(28))
+    except np.linalg.LinAlgError:
+        return 1e15
+    if np.any(L_vec <= 0.0) or not np.all(np.isfinite(L_vec)):
+        return 1e15
+
+    t_trans = min(120, max(1, int(math.ceil(math.log(1e-6) / (2.0 * math.log1p(-lam))))))
+    q_curr_nodes = q_nodes
+    for i in range(t_trans, 1, -1):
+        c_i = (lam / (2.0 - lam)) * (-math.expm1(2.0 * i * math.log1p(-lam)))
+        c_prev = (lam / (2.0 - lam)) * (-math.expm1(2.0 * (i - 1) * math.log1p(-lam)))
+        q_max_i = math.sqrt(ucl * c_i) / lam
+        q_max_prev = math.sqrt(ucl * c_prev) / lam
+        qi_nodes = q_max_i * _GL28_U01
+        wi = q_max_i * _GL28_W01
+        L_interp = np.interp(qi_nodes, q_curr_nodes, L_vec)
+        qprev_nodes = q_max_prev * _GL28_U01
+        nc_prev = ((1.0 - lam) * qprev_nodes[:, None]) ** 2
+        K_step = 2.0 * qi_nodes[None, :] * stats.ncx2.pdf((qi_nodes**2)[None, :], df=p, nc=nc_prev) * wi[None, :]
+        L_vec = 1.0 + K_step @ L_interp
+        q_curr_nodes = qprev_nodes
+
+    q1_max = math.sqrt(ucl)
+    q1_nodes = q1_max * _GL28_U01
+    w1 = q1_max * _GL28_W01
+    L_interp1 = np.interp(q1_nodes, q_curr_nodes, L_vec)
+    pdf1 = 2.0 * q1_nodes * stats.chi2.pdf(q1_nodes**2, df=p)
+    return float(1.0 + np.dot(w1 * pdf1, L_interp1))
+
+
+@functools.lru_cache(maxsize=128)
+def _calibrate_mewma_ucl(p: int, lam: float, arl0: float) -> float:
+    """Solve Runger-Prabhu (1996) radial Markov-chain ``ucl`` achieving ``ARL0 == arl0``."""
+    if lam >= 1.0:
+        return float(stats.chi2.ppf(1.0 - 1.0 / arl0, df=p))
+    lo = 1e-3
+    while _mewma_arl0_radial(lo, p, lam) >= arl0 and lo > 1e-12:
+        lo *= 0.25
+    hi = max(1.0, float(stats.chi2.ppf(1.0 - 1.0 / max(arl0, 2.0), df=p)))
+    while _mewma_arl0_radial(hi, p, lam) < arl0:
+        lo = hi
+        hi *= 1.3
+    return float(optimize.brentq(lambda uv: _mewma_arl0_radial(uv, p, lam) - arl0, lo, hi, xtol=1e-5, rtol=1e-6))
 
 
 @dataclass
@@ -213,6 +354,7 @@ def mewma(
     lam: float = 0.2,
     h: float | None = None,
     alpha: float = 0.0027,
+    arl0: float | None = None,
 ) -> MEWMAResult:
     """Compute Lowry et al. (1992) MEWMA chart with exact time-varying covariance scaling.
 
@@ -221,24 +363,33 @@ def mewma(
     X : array-like of shape (n, p)
         Multivariate stream to monitor.
     X_ref : array-like of shape (m, p) or None, optional
-        Reference baseline used to estimate ``mean`` and ``cov`` (uses ``X`` if ``None``).
+        Reference baseline used to estimate ``mean`` and ``cov``. When ``None`` (Phase I
+        self-calibration with ``n >= p + 2``), estimates covariance via Holmes-Mergen /
+        Sullivan-Woodall successive differences so sustained shifts do not mask themselves.
     lam : float, default 0.2
         Smoothing constant in ``(0, 1]`` (``lam=1.0`` reduces to instantaneous Hotelling ``T^2``).
     h : float or None, optional
-        Explicit upper control limit override ``h > 0``. If ``None``, defaults to
-        ``chi2.ppf(1 - alpha, p)``.
+        Explicit upper control limit override ``h > 0``.
     alpha : float, default 0.0027
-        Nominal false-alarm rate used when ``h is None``.
+        Nominal false-alarm rate used when ``h is None`` and ``arl0 is None``.
+    arl0 : float or None, optional
+        Target in-control Average Run Length ``arl0 > 1``. When provided and ``h is None``,
+        calibrates ``ucl`` via Runger & Prabhu (1996) radial Markov-chain quadrature.
     """
     X_arr = as_2d(X, "X", min_rows=1, min_cols=1)
     lam_f = as_real_float(lam, "lam")
     if not 0.0 < lam_f <= 1.0:
         raise ValueError(f"lam must satisfy 0 < lam <= 1, got {lam_f}.")
     alpha_f = check_alpha(alpha, "alpha")
+    arl0_f: float | None = None
+    if arl0 is not None:
+        arl0_f = as_real_float(arl0, "arl0")
+        if arl0_f <= 1.0:
+            raise ValueError(f"arl0 must be > 1.0, got {arl0_f}.")
 
     n, p = X_arr.shape
     if X_ref is None:
-        mean, _, d_total, eigvals_R, V_R = _fit_whitener_from_samples(X_arr, "X")
+        mean, _, d_total, eigvals_R, V_R = _fit_whitener_phase1_diff(X_arr, "X")
     else:
         X_ref_arr = as_2d(X_ref, "X_ref", min_rows=2, min_cols=1)
         if X_ref_arr.shape[1] != p:
@@ -247,7 +398,13 @@ def mewma(
             )
         mean, _, d_total, eigvals_R, V_R = _fit_whitener_from_samples(X_ref_arr, "X_ref")
 
-    ucl = float(stats.chi2.ppf(1.0 - alpha_f, p)) if h is None else as_positive_float(h, "h")
+    if h is not None:
+        ucl = as_positive_float(h, "h")
+    elif arl0_f is not None:
+        ucl = _calibrate_mewma_ucl(p, lam_f, arl0_f)
+        alpha_f = 1.0 / arl0_f
+    else:
+        ucl = float(stats.chi2.ppf(1.0 - alpha_f, p))
 
     Xc = X_arr - mean
     Z = np.empty((n, p), dtype=float)
@@ -301,7 +458,13 @@ class MCUSUMResult:
         return self.summary()
 
 
-def mcusum(X, X_ref=None, k: float = 0.5, h: float = 5.5) -> MCUSUMResult:
+def mcusum(
+    X,
+    X_ref=None,
+    k: float = 0.5,
+    h: float | None = None,
+    arl0: float = 200.0,
+) -> MCUSUMResult:
     """Compute Crosier (1988) multivariate vector-shrinkage CUSUM in whitened coordinates.
 
     Parameters
@@ -309,19 +472,26 @@ def mcusum(X, X_ref=None, k: float = 0.5, h: float = 5.5) -> MCUSUMResult:
     X : array-like of shape (n, p)
         Multivariate stream to monitor.
     X_ref : array-like of shape (m, p) or None, optional
-        In-control reference baseline (uses ``X`` if ``None``).
+        In-control reference baseline. When ``None`` (Phase I self-calibration with ``n >= p + 2``),
+        estimates covariance via Holmes-Mergen / Sullivan-Woodall successive differences.
     k : float, default 0.5
         Reference allowance parameter ``k > 0`` (typically half the target Mahalanobis shift).
-    h : float, default 5.5
-        Upper decision interval threshold ``h > 0``.
+    h : float or None, optional
+        Upper decision interval threshold ``h > 0``. When ``None``, calibrated deterministically
+        to ``(p, k, arl0)`` via Crosier's (1988) exact radial Markov-chain integral equation.
+    arl0 : float, default 200.0
+        Target in-control Average Run Length ``arl0 > 1`` used when ``h is None``.
     """
     X_arr = as_2d(X, "X", min_rows=1, min_cols=1)
     k_f = as_positive_float(k, "k")
-    h_f = as_positive_float(h, "h")
+    arl0_f = as_real_float(arl0, "arl0")
+    if arl0_f <= 1.0:
+        raise ValueError(f"arl0 must be > 1.0, got {arl0_f}.")
 
     n, p = X_arr.shape
+    h_f = _calibrate_mcusum_h(p, k_f, arl0_f) if h is None else as_positive_float(h, "h")
     if X_ref is None:
-        mean, _, d_total, eigvals_R, V_R = _fit_whitener_from_samples(X_arr, "X")
+        mean, _, d_total, eigvals_R, V_R = _fit_whitener_phase1_diff(X_arr, "X")
     else:
         X_ref_arr = as_2d(X_ref, "X_ref", min_rows=2, min_cols=1)
         if X_ref_arr.shape[1] != p:
@@ -458,9 +628,13 @@ class PCAMonitorModel:
 
         Z = (X_arr - self.mean) / self.scale
         scores = Z @ self.loadings
-        residuals = Z - scores @ self.loadings.T
         t2 = np.sum((scores**2) / self.eigenvalues, axis=1)
-        q_spe = np.sum(residuals**2, axis=1)
+        if self.n_components >= p:
+            residuals = np.zeros_like(Z)
+            q_spe = np.zeros(Z.shape[0], dtype=float)
+        else:
+            residuals = Z - scores @ self.loadings.T
+            q_spe = np.sum(residuals**2, axis=1)
         return PCAMonitorResult(
             t2=t2,
             t2_ucl=self.t2_ucl,
@@ -484,7 +658,7 @@ class PCAMonitorModel:
 
         z = (x_vec - self.mean) / self.scale
         scores = self.loadings.T @ z
-        e = z - self.loadings @ scores
+        e = np.zeros(p, dtype=float) if self.n_components >= p else (z - self.loadings @ scores)
 
         # Symmetric whitened subspace decomposition v = P * Lambda^{-1/2} * P^T * z:
         # since P^T P = I_a, ||v||_2^2 == ||Lambda^{-1/2} scores||_2^2 == T^2 identically.
@@ -500,6 +674,11 @@ class PCAMonitorModel:
         x_vec = as_1d(x_obs, "x_obs", min_n=1)
         if x_vec.size != p:
             raise ValueError(f"x_obs length ({x_vec.size}) must match model dimension ({p}).")
+        if self.n_components >= p:
+            raise ValueError(
+                f"Sensor fault isolation requires a non-empty residual subspace (n_components < p), "
+                f"got n_components={self.n_components}, p={p}."
+            )
 
         z = (x_vec - self.mean) / self.scale
         c_tilde = np.eye(p, dtype=float) - self.loadings @ self.loadings.T
@@ -511,6 +690,8 @@ class PCAMonitorModel:
         q_rec = np.full(p, q_orig, dtype=float)
 
         valid = diag_c > 1e-12
+        if not np.any(valid):
+            raise ValueError("Residual projection matrix has zero diagonal; single-sensor fault is unidentifiable.")
         f_std[valid] = e[valid] / diag_c[valid]
         q_rec[valid] = np.maximum(0.0, q_orig - (e[valid] ** 2) / diag_c[valid])
 

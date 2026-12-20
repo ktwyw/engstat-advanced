@@ -6,7 +6,7 @@ This appendix records the exact mathematical equations and numerically stable al
 
 ## 1. Autocorrelated & Multivariate Process Monitoring (`autocorr`, `mspc`, `changepoint`)
 
-### 1.1 Autocorrelation, Effective Sample Size, and ARwith $p$ Innovations
+### 1.1 Autocorrelation, Effective Sample Size, and $\mathrm{AR}(p)$ Innovations
 
 For a weakly stationary process $X_t$ with lag $k$ autocorrelation $\rho_k$, the variance of the sample mean $\bar X_n$ satisfies $\mathrm{Var}(\bar X_n) = \frac{\sigma_X^2}{n}\bigl[1 + 2\sum_{k=1}^{n-1}(1 - k/n)\rho_k\bigr]$. For a first-order autoregressive stream $X_t - \mu = \phi_1(X_{t-1} - \mu) + e_t$ with white innovations $e_t \sim \mathcal{N}(0, \sigma_e^2)$ and marginal variance $\sigma_X^2 = \sigma_e^2 / (1 - \phi_1^2)$, consecutive span-2 moving ranges satisfy
 
@@ -51,7 +51,7 @@ For general censoring brackets $[L_i, R_i]$ with $0 \le L_i \le R_i \le \infty$,
 
 ### 2.2 Arrhenius and Inverse-Power-Law Accelerated Failure Time Models
 
-Writing $\ln T = \mu(S) + \sigma W$ where $W$ follows the standard normal density (lognormal AFT) or standard smallest-extreme-value density $f_W(w) = \exp(w - e^w)$ (Weibull AFT with shape $\beta = 1/\sigma$ included), physical acceleration laws specify
+Writing $\ln T = \mu(S) + \sigma W$ where $W$ follows the standard normal density (lognormal AFT) or standard smallest-extreme-value density $f_W(w) = \exp(w - e^w)$ (Weibull AFT, where Weibull shape equals $\beta = 1/\sigma$ in log-time), physical acceleration laws specify
 
 $$
 \mu_{\mathrm{Arr}}(T_K) = \gamma_0 + \frac{E_a}{k_B T_K}, \qquad
@@ -73,7 +73,7 @@ $$
 \hat{\eta} = \frac{T}{m^{1/\hat{\beta}}},
 $$
 
-with exact pivotal quantity $2m\beta / \hat\beta \sim \chi^2_{2m}$ (time-truncated at fixed $T$ included) or $\chi^2_{2(m-1)}$ (failure-truncated at $T = t_m$ included).
+with exact pivotal quantity $2m\beta / \hat\beta \sim \chi^2_{2m}$ for time-truncated observation at fixed horizon $T$, or $\chi^2_{2(m-1)}$ for failure-truncated observation stopping at $T = t_m$.
 
 ---
 
@@ -81,7 +81,7 @@ with exact pivotal quantity $2m\beta / \hat\beta \sim \chi^2_{2m}$ (time-truncat
 
 ### 3.1 GEV, Generalized Pareto, and Spatial Pit Upscaling
 
-Using the standard EVT sign convention (with $\xi > 0$ Fréchet, $\xi = 0$ Gumbel, $\xi < 0$ reverse-Weibull), the GEV cumulative distribution and $T$ block return level with $y_T = -\ln(1 - 1/T)$ are evaluated smoothly across $\xi \to 0$:
+Using the standard EVT sign convention where $\xi > 0$ is Fréchet, $\xi = 0$ is Gumbel, and $\xi < 0$ is reverse-Weibull, the GEV cumulative distribution and $T$ block return level with $y_T = -\ln(1 - 1/T)$ are evaluated smoothly across $\xi \to 0$:
 
 $$
 F_{\mathrm{GEV}}(x) = \exp\!\Bigl\{-[1 + \xi(x - \mu)/\sigma]_+^{-1/\xi}\Bigr\}, \qquad
@@ -92,7 +92,7 @@ Above threshold $u$, exceedances follow $1 - F_{\mathrm{GPD}}(y) = (1 + \xi y / 
 
 ### 3.2 Nataf Isoprobabilistic Transform, HL-RF FORM, Breitung SORM, and Importance Sampling
 
-Mapping physical variables $X_j = F_j^{-1}(\Phi(Z_j))$ with $\mathbf{Z} = \mathbf{L}\mathbf{U}$ with $\mathbf{L}\mathbf{L}^{\mathsf{T}} = \mathbf{R}\mathstrut_0$, HL-RF searches for $\mathbf{u}^{\ast} = \arg\min\{\lVert\mathbf{u}\rVert : G(\mathbf{u}) \le 0\}$ via merit-damped steps toward $\mathbf{u}\mathstrut_{\mathrm{next}} = \frac{\nabla G(\mathbf{u})^{\mathsf{T}}\mathbf{u} - G(\mathbf{u})}{\lVert\nabla G(\mathbf{u})\rVert^2}\nabla G(\mathbf{u})$. Rotating $\mathbf{u}^{\ast}/\beta_{\mathrm{HL}}$ onto coordinate $d$ and extracting tangent principal curvatures $\kappa_1, \dots, \kappa_{d-1}$ yields Breitung's (1984) SORM approximation $P_{f,\mathrm{SORM}} \approx \Phi(-\beta_{\mathrm{HL}})\prod_{j=1}^{d-1}(1 + \beta_{\mathrm{HL}}\kappa_j)^{-1/2}$, verified without bias by importance sampling from $\mathcal{N}(\mathbf{u}^{\ast}, \mathbf{I}\mathstrut_d)$.
+Mapping physical variables $X_j = F_j^{-1}(\Phi(Z_j))$ via $\mathbf{Z} = \mathbf{L}\mathbf{U}$ where $\mathbf{L}\mathbf{L}^{\mathsf{T}} = \mathbf{R}\mathstrut_0$, HL-RF searches for $\mathbf{u}^{\ast} = \arg\min\{\lVert\mathbf{u}\rVert : G(\mathbf{u}) \le 0\}$ via merit-damped steps toward $\mathbf{u}\mathstrut_{\mathrm{next}} = \frac{\nabla G(\mathbf{u})^{\mathsf{T}}\mathbf{u} - G(\mathbf{u})}{\lVert\nabla G(\mathbf{u})\rVert^2}\nabla G(\mathbf{u})$. Rotating $\mathbf{u}^{\ast}/\beta_{\mathrm{HL}}$ onto coordinate $d$ and extracting tangent principal curvatures $\kappa_1, \dots, \kappa_{d-1}$ yields Breitung's (1984) SORM approximation $P_{f,\mathrm{SORM}} \approx \Phi(-\beta_{\mathrm{HL}})\prod_{j=1}^{d-1}(1 + \beta_{\mathrm{HL}}\kappa_j)^{-1/2}$, verified without bias by importance sampling from $\mathcal{N}(\mathbf{u}^{\ast}, \mathbf{I}\mathstrut_d)$.
 
 ### 3.3 False Discovery Rate and Finite-Sample Conformal Prediction
 

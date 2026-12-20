@@ -467,12 +467,18 @@ def residual_chart(
 
     if p == 0:
         phi_steps: list[np.ndarray] = []
+        inv_r_startup = np.empty(0, dtype=float)
     else:
         _, _, u_base = _center_and_normalize(x_base, "x")
-        phi_steps, _ = _burg_ar_hierarchy(u_base, p)
+        phi_steps, kappas = _burg_ar_hierarchy(u_base, p)
+        one_minus_k2 = np.clip(1.0 - kappas**2, 1e-12, 1.0)
+        inv_r_startup = np.exp(np.cumsum(np.log(one_minus_k2)[::-1])[::-1])
 
     fitted_all = _ar_one_step_forecasts(arr, ar_fit.mean, phi_steps)
     residuals = arr - fitted_all
+    if p > 0:
+        # Standardize startup innovations residuals[0:p] by 1 / sqrt(r_t) so Var(e_t) == sigma_e^2 for all t >= 0
+        residuals[:p] = residuals[:p] * np.sqrt(inv_r_startup)
 
     # Estimate innovation SD from baseline full-order innovations via mean moving range / d2
     e_base = residuals[p:nb]

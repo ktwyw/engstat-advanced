@@ -23,6 +23,7 @@ from ._common import (
 
 __all__ = [
     "CrowAMSAAFit",
+    "CrowAMSAAResult",
     "LaplaceTrendResult",
     "MCFResult",
     "crow_amsaa",
@@ -80,11 +81,12 @@ class LaplaceTrendResult:
 def laplace_trend_test(event_times, end_time: float | None = None) -> LaplaceTrendResult:
     """Test homogeneous Poisson process (HPP) against improving or deteriorating ROCOF trend.
 
-    When ``end_time`` is provided (time-truncated at ``T >= max(event_times)``), all ``m`` events
+    When ``end_time`` is provided (time-truncated at ``T >= max(event_times)``), all ``m >= 2`` events
     are included. When ``end_time is None`` (failure-truncated at ``T = t_m``), the test conditions
-    on ``t_m`` using the first ``m - 1`` failure times.
+    on ``t_m`` using the first ``m - 1`` failure times and requires ``m >= 3``.
     """
-    t = _validate_event_times(event_times, min_n=2)
+    req_min_n = 2 if end_time is not None else 3
+    t = _validate_event_times(event_times, min_n=req_min_n)
     m = int(t.size)
     if end_time is not None:
         T = as_positive_float(end_time, "end_time")
@@ -123,6 +125,7 @@ class CrowAMSAAFit:
     beta_ci: tuple[float, float]
     intensity_at_end: float
     mtbf_instantaneous: float
+    beta_unbiased: float = float("nan")
 
     def mean_cumulative(self, t) -> np.ndarray:
         """Evaluate expected cumulative number of failures Lambda(t) = (t / eta)**beta for t >= 0."""
@@ -155,6 +158,7 @@ class CrowAMSAAFit:
         trunc = "time-truncated" if self.time_truncated else "failure-truncated"
         rows = [
             ["beta (shape)", self.beta],
+            ["beta_unbiased", self.beta_unbiased],
             ["beta CI low", self.beta_ci[0]],
             ["beta CI high", self.beta_ci[1]],
             ["eta (scale)", self.eta],
@@ -187,8 +191,15 @@ def crow_amsaa(
     if not np.any(lt_mask):
         raise ValueError("At least one event time must be strictly less than end_time.")
 
-    sum_log = float(np.sum(np.log(T / t[lt_mask])))
+    # Tied terminal failures t == T have ln(T / T) == 0.0 while m counts all events <= T
+    sum_log = float(np.sum(np.log(T) - np.log(t[lt_mask])))
     beta = float(m) / sum_log
+    if time_truncated:
+        beta_unbiased = float(m - 1) / sum_log
+    elif m > 2:
+        beta_unbiased = float(m - 2) / sum_log
+    else:
+        beta_unbiased = float("nan")
     eta = float(T * np.exp(-np.log(float(m)) / beta))
     log_lam = -beta * np.log(eta)
     lam_coef = float(np.exp(np.clip(log_lam, -745.0, 700.0)))
@@ -211,7 +222,11 @@ def crow_amsaa(
         beta_ci=(beta_lo, beta_hi),
         intensity_at_end=intensity_end,
         mtbf_instantaneous=mtbf_inst,
+        beta_unbiased=beta_unbiased,
     )
+
+
+CrowAMSAAResult = CrowAMSAAFit
 
 
 @dataclass
@@ -302,10 +317,12 @@ def mcf(system_events: list[np.ndarray], censor_times, conf: float = 0.95) -> MC
     dmcf = np.sum(counts, axis=0) / risk_f
     mcf_vals = np.cumsum(dmcf)
 
-    # Lawless & Nadeau (1995, Eq. 2.6) nonparametric variance across K systems
+    # Lawless & Nadeau (1995, Eq. 2.6) nonparametric variance across K systems,
+    # augmented with Poisson jump variance d_j / 1^2 = dmcf[j] on single-survivor tail steps (n_at_risk == 1).
     inc_u = (at_risk.astype(float) / risk_f[None, :]) * (counts - dmcf[None, :])
     cum_u = np.cumsum(inc_u, axis=1)
-    var_mcf = np.sum(cum_u * cum_u, axis=0)
+    poisson_tail_var = np.cumsum(np.where(n_at_risk == 1, dmcf, 0.0))
+    var_mcf = np.sum(cum_u * cum_u, axis=0) + poisson_tail_var
     se_vals = np.sqrt(np.maximum(var_mcf, 0.0))
 
     z_crit = float(special.ndtri(0.5 + 0.5 * c))

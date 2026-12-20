@@ -500,6 +500,7 @@ def bocpd(
     alpha0: float = 1.5,
     beta0: float | None = None,
     alert_drop: int = 5,
+    max_run_length: int | None = None,
 ) -> BOCPDResult:
     """Run conjugate Normal-Inverse-Gamma Bayesian Online Change-Point Detection (BOCPD).
 
@@ -519,6 +520,9 @@ def bocpd(
         Prior Inverse-Gamma rate ``beta0 > 0``. Defaults to ``alpha0 * sigma_diff^2``.
     alert_drop : int, default 5
         Minimum downward drop in MAP run length ``r_{t-1} - r_t >= alert_drop`` triggering an alert.
+    max_run_length : int or None, optional
+        Optional cap ``M >= 1`` on tracked run lengths for ``O(n * M)`` time and memory,
+        pooling tail run-length mass ``r_t >= M`` into boundary bin ``M``.
     """
     arr = as_1d(y, "y", min_n=3)
     n = arr.size
@@ -526,6 +530,7 @@ def bocpd(
     kap0 = as_positive_float(kappa0, "kappa0")
     alp0 = as_positive_float(alpha0, "alpha0")
     drop_min = as_int_param(alert_drop, "alert_drop", min_val=1)
+    max_rl = None if max_run_length is None else as_int_param(max_run_length, "max_run_length", min_val=1)
 
     if mu0 is None:
         loc = float(np.median(arr[: min(20, n)]))
@@ -547,7 +552,8 @@ def bocpd(
     log_h = math.log(hz)
     log_1mh = math.log1p(-hz)
 
-    run_length_probs = np.zeros((n, n), dtype=float)
+    n_cols = n if max_rl is None else min(n, max_rl + 1)
+    run_length_probs = np.zeros((n, n_cols), dtype=float)
     map_run_length = np.zeros(n, dtype=int)
     changepoint_prob = np.zeros(n, dtype=float)
     pred_mean_u = np.zeros(n, dtype=float)
@@ -572,46 +578,85 @@ def bocpd(
 
     for t in range(1, n):
         p_prev = np.exp(log_p_act)
-        pred_mean_u[t] = float(np.dot(p_prev, mu_act))
+        # Predictive mean mixes continuing regimes (weight 1 - H) with hazard-reset prior mu0 (0.0 in u-space)
+        pred_mean_u[t] = (1.0 - hz) * float(np.dot(p_prev, mu_act))
 
         u_t = float(u[t])
         log_pi_grow = _student_t_logpdf(u_t, mu_act, kap_act, alp_act, bet_act)
         log_pi_new = float(_student_t_logpdf(u_t, mu0_arr, kap0_arr, alp0_arr, bet0_arr)[0])
 
         # r_t = 0: new regime starts at index t (prior weight H, fresh prior predictive density)
-        # r_t = 1..t: existing regime r_{t-1} = 0..t-1 grows by +1 (weight 1 - H)
-        log_w = np.empty(t + 1, dtype=float)
+        # r_t = 1..m_prev: existing regime grows by +1 (weight 1 - H)
+        m_prev = log_p_act.size
+        log_w = np.empty(m_prev + 1, dtype=float)
         log_w[0] = log_h + log_pi_new
         log_w[1:] = log_1mh + log_p_act + log_pi_grow
 
         log_z = float(special.logsumexp(log_w))
         log_p_curr = log_w - log_z
-        p_curr = np.exp(log_p_curr)
 
-        run_length_probs[t, : t + 1] = p_curr
-        map_run_length[t] = int(np.argmax(log_p_curr))
-        changepoint_prob[t] = float(p_curr[0])
-
-        # Conjugate NIG update for all t + 1 hypotheses (r_t = 0 .. t)
+        # Conjugate NIG update for all m_prev + 1 hypotheses
         mu_pre = np.concatenate((mu0_arr, mu_act))
         kap_pre = np.concatenate((kap0_arr, kap_act))
         alp_pre = np.concatenate((alp0_arr, alp_act))
         bet_pre = np.concatenate((bet0_arr, bet_act))
 
-        kap_act = kap_pre + 1.0
+        kap_upd = kap_pre + 1.0
         diff = u_t - mu_pre
-        mu_act = (kap_pre * mu_pre + u_t) / kap_act
-        alp_act = alp_pre + 0.5
-        bet_act = bet_pre + 0.5 * (kap_pre / kap_act) * (diff**2)
+        mu_upd = (kap_pre * mu_pre + u_t) / kap_upd
+        alp_upd = alp_pre + 0.5
+        bet_upd = bet_pre + 0.5 * (kap_pre / kap_upd) * (diff**2)
+
+        if max_rl is not None and log_p_curr.size > max_rl + 1:
+            lp_tail = log_p_curr[max_rl:]
+            lp_pool = float(special.logsumexp(lp_tail))
+            w_a = math.exp(float(lp_tail[0]) - lp_pool)
+            w_b = math.exp(float(lp_tail[1]) - lp_pool)
+            w_sum = w_a + w_b
+            w_a /= w_sum
+            w_b /= w_sum
+
+            log_p_capped = np.empty(max_rl + 1, dtype=float)
+            log_p_capped[:max_rl] = log_p_curr[:max_rl]
+            log_p_capped[max_rl] = lp_pool
+            log_p_curr = log_p_capped
+
+            mu_a, mu_b = float(mu_upd[max_rl]), float(mu_upd[max_rl + 1])
+            kap_a, kap_b = float(kap_upd[max_rl]), float(kap_upd[max_rl + 1])
+            alp_a, alp_b = float(alp_upd[max_rl]), float(alp_upd[max_rl + 1])
+            bet_a, bet_b = float(bet_upd[max_rl]), float(bet_upd[max_rl + 1])
+            mu_pool = w_a * mu_a + w_b * mu_b
+            kap_pool = w_a * kap_a + w_b * kap_b
+            alp_pool = w_a * alp_a + w_b * alp_b
+            bet_pool = (
+                w_a * bet_a
+                + w_b * bet_b
+                + 0.5 * w_a * w_b * (kap_a * kap_b / max(kap_pool, 1e-12)) * ((mu_a - mu_b) ** 2)
+            )
+            mu_upd = np.concatenate((mu_upd[:max_rl], np.array([mu_pool], dtype=float)))
+            kap_upd = np.concatenate((kap_upd[:max_rl], np.array([kap_pool], dtype=float)))
+            alp_upd = np.concatenate((alp_upd[:max_rl], np.array([alp_pool], dtype=float)))
+            bet_upd = np.concatenate((bet_upd[:max_rl], np.array([bet_pool], dtype=float)))
+
+        p_curr = np.exp(log_p_curr)
+        run_length_probs[t, : p_curr.size] = p_curr
+        map_run_length[t] = int(np.argmax(log_p_curr))
+        changepoint_prob[t] = float(p_curr[0])
+
+        kap_act = kap_upd
+        mu_act = mu_upd
+        alp_act = alp_upd
+        bet_act = bet_upd
         log_p_act = log_p_curr
 
     predictive_mean = loc + sc * pred_mean_u
 
     # Online alerts: MAP run-length downward drop >= alert_drop, debounced per regime origin
+    eff_drop = drop_min if max_rl is None else min(drop_min, max_rl)
     alerts: list[int] = []
     last_origin = -10_000
     for t in range(1, n):
-        if (map_run_length[t - 1] - map_run_length[t]) >= drop_min:
+        if (map_run_length[t - 1] - map_run_length[t]) >= eff_drop:
             est_origin = t - int(map_run_length[t])
             if abs(est_origin - last_origin) > 2:
                 alerts.append(t)

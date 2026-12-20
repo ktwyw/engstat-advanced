@@ -14,6 +14,15 @@ import numpy as np
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 
+__all__ = [
+    "DATA_DIR",
+    "DatasetInfo",
+    "info",
+    "list_datasets",
+    "load",
+    "path",
+]
+
 
 @dataclass(frozen=True)
 class DatasetInfo:
@@ -76,7 +85,8 @@ _CATALOG: dict[str, DatasetInfo] = {
         domain="Chemical reaction engineering (CSTR)",
         citation="[SYNTHETIC TEACHING DATASET] Generated deterministically by tools/make_course_data.py (seed=101).",
         description=(
-            "Autocorrelated CSTR conversion (%) and jacket temperature (degC) with phi=0.72 and shift at sample 161."
+            "[SYNTHETIC TEACHING DATASET] Autocorrelated CSTR conversion (%) and jacket temperature (degC) "
+            "with phi=0.72 and shift at sample 161."
         ),
     ),
     "extruder_mspc": DatasetInfo(
@@ -87,8 +97,8 @@ _CATALOG: dict[str, DatasetInfo] = {
         domain="Polymer processing & inline rheometry",
         citation="[SYNTHETIC TEACHING DATASET] Generated deterministically by tools/make_course_data.py (seed=202).",
         description=(
-            "8-sensor polymer melt extruder telemetry across normal operation, "
-            "screen-pack clogging, and Zone-3 TC drift."
+            "[SYNTHETIC TEACHING DATASET] 8-sensor polymer melt extruder telemetry across normal operation, "
+            "screen-pack clogging, and Zone-3 TC drift (+3.6 degC)."
         ),
     ),
     "carreau_flow_profiles": DatasetInfo(
@@ -99,7 +109,8 @@ _CATALOG: dict[str, DatasetInfo] = {
         domain="Rotational rheometry (Carreau-Yasuda flow curves)",
         citation="[SYNTHETIC TEACHING DATASET] Generated deterministically by tools/make_course_data.py (seed=303).",
         description=(
-            "Steady-shear viscosity curves across 12 shear rates for 28 polymer batches (22 in-control, 6 shifted)."
+            "[SYNTHETIC TEACHING DATASET] Steady-shear viscosity curves across 12 shear rates "
+            "for 28 polymer batches (22 in-control, 6 shifted)."
         ),
     ),
     "battery_degradation": DatasetInfo(
@@ -109,7 +120,10 @@ _CATALOG: dict[str, DatasetInfo] = {
         n_rows=176,
         domain="Electrochemical energy materials (Li-ion fade)",
         citation="[SYNTHETIC TEACHING DATASET] Generated deterministically by tools/make_course_data.py (seed=404).",
-        description="Monotone Gamma capacity-fade trajectories (% loss over 0-500 cycles) for 16 NMC pouch cells.",
+        description=(
+            "[SYNTHETIC TEACHING DATASET] Monotone Gamma capacity-fade trajectories "
+            "(% loss over 0-500 cycles) for 16 NMC pouch cells."
+        ),
     ),
     "astana_steppe_extremes": DatasetInfo(
         name="astana_steppe_extremes",
@@ -119,18 +133,20 @@ _CATALOG: dict[str, DatasetInfo] = {
         domain="Process cooling & continental climate extremes",
         citation="[SYNTHETIC TEACHING DATASET] Generated deterministically by tools/make_course_data.py (seed=505).",
         description=(
-            "60 annual extreme summer maximum and winter minimum temperatures (degC) for steppe facility design."
+            "[SYNTHETIC TEACHING DATASET] 60 annual extreme summer maximum and winter minimum "
+            "temperatures (degC) for steppe facility design."
         ),
     ),
     "duplex_pitting_coupons": DatasetInfo(
         name="duplex_pitting_coupons",
         filename="duplex_pitting_coupons.csv",
         provenance="synthetic",
-        n_rows=0,  # populated dynamically or >= 200 pits
+        n_rows=343,
         domain="Materials corrosion & pipeline integrity",
         citation="[SYNTHETIC TEACHING DATASET] Generated deterministically by tools/make_course_data.py (seed=606).",
         description=(
-            "Ultrasonic corrosion pit depths (um >= 70 um) across 24 duplex stainless-steel sour-brine coupons."
+            "[SYNTHETIC TEACHING DATASET] Ultrasonic corrosion pit depths (um >= 70 um) "
+            "across 24 duplex stainless-steel sour-brine coupons."
         ),
     ),
     "polymer_heats_hierarchical": DatasetInfo(
@@ -141,7 +157,8 @@ _CATALOG: dict[str, DatasetInfo] = {
         domain="Polymer synthesis lot-to-lot rheology",
         citation="[SYNTHETIC TEACHING DATASET] Generated deterministically by tools/make_course_data.py (seed=707).",
         description=(
-            "Zero-shear melt viscosity across 12 specialty polyamide synthesis lots of varying sizes n_j in [3, 10]."
+            "[SYNTHETIC TEACHING DATASET] Zero-shear melt viscosity across 12 specialty polyamide "
+            "synthesis lots of varying sizes n_j in [3, 10]."
         ),
     ),
 }

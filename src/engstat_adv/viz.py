@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
-import matplotlib.pyplot as plt
 import numpy as np
 
 from . import plotting
+
+__all__ = [
+    "plot_contributions",
+    "plot_hierarchical_shrinkage",
+    "plot_mcf",
+    "plot_sprt",
+    "plot_t2_spe",
+]
 
 
 def plot_t2_spe(pca_res, ax_t2=None, ax_q=None):
@@ -18,18 +25,32 @@ def plot_t2_spe(pca_res, ax_t2=None, ax_q=None):
 
     ax_t2.plot(idx, pca_res.t2, "-", color=plotting.COLORS["cobalt"], lw=1.3, label=r"In-model $T^2$")
     ax_t2.axhline(pca_res.t2_ucl, color=plotting.COLORS["crimson"], ls="--", lw=1.2, label="UCL")
-    if pca_res.out_of_control_t2.size:
+    if np.any(pca_res.out_of_control_t2):
         ooc = pca_res.out_of_control_t2
-        ax_t2.plot(idx[ooc], pca_res.t2[ooc], "o", color=plotting.COLORS["crimson"], ms=4.6)
+        ax_t2.plot(
+            idx[ooc],
+            pca_res.t2[ooc],
+            "o",
+            color=plotting.COLORS["crimson"],
+            ms=4.6,
+            label="Out-of-control",
+        )
     ax_t2.set_xlabel("Sample index (-)")
     ax_t2.set_ylabel(r"Hotelling $T^2$ (-)")
     ax_t2.legend(loc="upper left")
 
     ax_q.plot(idx, pca_res.q_spe, "-", color=plotting.COLORS["cerulean"], lw=1.3, label=r"Residual $Q$ (SPE)")
     ax_q.axhline(pca_res.q_ucl, color=plotting.COLORS["crimson"], ls="--", lw=1.2, label="UCL")
-    if pca_res.out_of_control_q.size:
+    if np.any(pca_res.out_of_control_q):
         ooc_q = pca_res.out_of_control_q
-        ax_q.plot(idx[ooc_q], pca_res.q_spe[ooc_q], "s", color=plotting.COLORS["crimson"], ms=4.6)
+        ax_q.plot(
+            idx[ooc_q],
+            pca_res.q_spe[ooc_q],
+            "s",
+            color=plotting.COLORS["crimson"],
+            ms=4.6,
+            label="Out-of-control",
+        )
     ax_q.set_xlabel("Sample index (-)")
     ax_q.set_ylabel(r"Squared prediction error $Q$ (-)")
     ax_q.legend(loc="upper left")
@@ -123,8 +144,12 @@ def plot_hierarchical_shrinkage(pool_res, ax=None, xlabel: str = "Estimated lot 
         label="Partially pooled",
     )
     ax.set_yticks(y_pos)
-    ax.set_yticklabels([f"Lot {int(g)} (n={int(n)})" for g, n in zip(pool_res.group_ids, pool_res.group_n)])
+    ax.set_yticklabels(
+        [
+            f"Lot {int(g)} (n={int(n)})" if isinstance(g, (int, np.integer)) else f"{g} (n={int(n)})"
+            for g, n in zip(pool_res.group_ids, pool_res.group_n)
+        ]
+    )
     ax.set_xlabel(xlabel)
     ax.legend(loc="best")
-    plt.tight_layout = lambda *a, **kw: None  # constrained_layout active
     return ax

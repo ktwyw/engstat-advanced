@@ -2,13 +2,13 @@
 
 ## When Everyday Statistical Assumptions Break on Real Processes
 
-In Volume I ([`engstat`](https://github.com/ktwyw/engstat)), almost every formula relied on four quiet simplifying assumptions: measurements arrive **one variable at a time**, readings are **independent from sample to sample**, lifetimes are measured **under normal service conditions**, and we wait for a **fixed sample size $n$** before making a decision.
+In Volume I ([online textbook](https://ktwyw.github.io/engstat/) · [`engstat` repository](https://github.com/ktwyw/engstat)), almost every formula relied on four quiet simplifying assumptions: measurements arrive **one variable at a time**, readings are **independent from sample to sample**, lifetimes are measured **under normal service conditions**, and we wait for a **fixed sample size $n$** before making a decision.
 
 Walk into a continuous chemical plant, a polymer extrusion line, a rheology or battery-aging laboratory, or a materials corrosion inspection, and all four assumptions break in predictable, physical ways:
 
 - **Continuous tanks and extruders have memory and coupled sensors:** Sample a continuous stirred-tank reactor (CSTR) every two minutes and each reading remembers 70 % of the previous reading — shrinking moving ranges and causing a standard Shewhart chart to ring false alarms every ~15 samples *(Chapter 01)*. Meanwhile, eight barrel temperatures, torque, die pressure, and slit-die viscosity drift together along three physical balances; watching eight separate charts misses screen-pack clogging and cannot tell a real process upset apart from a single drifting thermocouple *(Chapters 02–03)*, or monitor an entire Carreau–Yasuda shear-thinning flow curve per batch *(Chapter 04)*.
 - **High-reliability materials cannot be tested for 10 years at room temperature:** Qualifying motor insulation, elastomer seals, or Li-ion pouch cells requires testing at elevated temperatures (Arrhenius accelerated life testing, *Chapter 06*), tracking periodic crack inspections and competing failure modes *(Chapter 05)*, predicting Remaining Useful Life from smooth capacity fade *before* any cell fails *(Chapter 07)*, or modeling repairable pumps and engines whose failure rate climbs with age *(Chapter 08)*.
-- **Structural and corrosion failures live in the extremes, not the average:** The Central Limit Theorem governs *averages*, whereas cooling-tower failures in continental steppe winters/summers and pipeline leaks depend on the *single worst temperature* or the *single deepest corrosion pit* across $240 \mathrm{m}^2$ of steel *(Chapters 09–11)*, while screening 300 catalyst descriptors requires false-discovery control rather than single-test $p$ values *(Chapter 12)*.
+- **Structural and corrosion failures live in the extremes, not the average:** The Central Limit Theorem governs *averages*, whereas cooling-tower failures in continental steppe winters/summers and pipeline leaks depend on the *single worst temperature* or the *single deepest corrosion pit* across $240$ $\mathrm{m}^2$ of steel *(Chapters 09–11)*, while screening 300 catalyst descriptors requires false-discovery control rather than single-test $p$ values *(Chapter 12)*.
 - **Destructive tests are expensive, models are imperfect, and batches are small:** When only $n = 6$ hydrogen valves can be tested with zero failures *(Chapter 13)*, when reaction-kinetics parameters form curved banana ridges *(Chapter 14)*, when 12 polymer synthesis lots have only 3 to 10 rheology runs each or a simplified power-law model has systematic curvature bias *(Chapter 15)*, or when a clearly defective lot can be stopped at specimen 8 instead of waiting for specimen 40 *(Chapter 16)*, Bayesian updating, hierarchical partial pooling, and sequential stopping rules turn scarce measurements into honest engineering decisions.
 
 Even though these 16 topics are advanced, **the teaching style remains step-by-step and intuition-first**: every chapter opens by showing *why* the elementary formula misleads on a concrete engineering problem, explains each term of the governing equation in plain words before displaying math, walks through a ~15-line calculation in plain NumPy, and then cross-checks with **`engstat_adv`**.
@@ -45,7 +45,7 @@ Two correlated process variables (such as melt pressure and screw torque) concen
 
 ![Arrhenius accelerated life testing projecting high-temperature failure distributions down to service temperature](images/alt_arrhenius.gif)
 
-By testing polymer insulation or elastomer seals at elevated temperatures (with $150\text{–}220$ $^\circ\mathrm{C}$ included), an Arrhenius Accelerated Failure Time model links all stress levels through activation energy $E_a$ to project $B_{10}$ service life and 95 % uncertainty bands at normal operating temperature *(Chapter 06)*.
+By testing polymer insulation or elastomer seals at elevated temperatures between $150$ and $220$ $^\circ\mathrm{C}$, an Arrhenius Accelerated Failure Time model links all stress levels through activation energy $E_a$ to project $B_{10}$ service life and 95 % uncertainty bands at normal operating temperature *(Chapter 06)*.
 
 ![Remaining useful life probability density narrowing as cyclic degradation measurements approach threshold](images/degradation_rul.gif)
 
@@ -59,7 +59,7 @@ Wald's Sequential Probability Ratio Test (SPRT) updates a log-likelihood score a
 
 ## Suggested Reading Paths
 
-Each of the four parts is self-contained once you know basic intervals, regression, and Weibull distributions from [`engstat`](https://github.com/ktwyw/engstat):
+Each of the four parts is self-contained once you know basic intervals, regression, and Weibull distributions from Volume I ([online textbook](https://ktwyw.github.io/engstat/) · [`engstat` repository](https://github.com/ktwyw/engstat)):
 
 | Reading Path | Focus Area | Chapter Sequence |
 | :--- | :--- | :--- |
@@ -70,7 +70,7 @@ Each of the four parts is self-contained once you know basic intervals, regressi
 
 > [!TIP]
 > **Companion Textbooks in the Series:**
-> - [**`engstat`**](https://github.com/ktwyw/engstat) — Volume I: Everyday lab summaries, confidence/prediction/tolerance bounds, $t$ tests, linear calibration, ANOVA, $2^k$ DOE, Shewhart/EWMA charts, Gauge R&R, right-censored Weibull, and GUM uncertainty.
+> - [**`engstat` (Volume I Online Book)**](https://ktwyw.github.io/engstat/) · [**GitHub**](https://github.com/ktwyw/engstat) — Everyday lab summaries, confidence/prediction/tolerance bounds, $t$ tests, linear calibration, ANOVA, $2^k$ DOE, Shewhart/EWMA charts, Gauge R&R, right-censored Weibull, and GUM uncertainty.
 > - [**`engdoe`**](https://github.com/ktwyw/engdoe), [**`engregress`**](https://github.com/ktwyw/engregress), [**`engstoch`**](https://github.com/ktwyw/engstoch), [**`engbayesopt`**](https://github.com/ktwyw/engbayesopt), and [**`error-analysis`**](https://github.com/ktwyw/error-analysis) — Specialized courses on optimal/mixture DOE, GLMs/PLS/robust regression, stochastic simulation, Bayesian optimization, and error propagation.
 > - [**`rheology-constitutive-laws`**](https://github.com/ktwyw/rheology-constitutive-laws), [**`rheometry-by-computing`**](https://github.com/ktwyw/rheometry-by-computing), and [**`rheology-complex-fluids`**](https://github.com/ktwyw/rheology-complex-fluids) — Constitutive modeling and rheometry companions.
 
@@ -80,7 +80,7 @@ Each of the four parts is self-contained once you know basic intervals, regressi
 
 > [!NOTE]
 > Every dataset in `engstat_adv.datasets` documents its exact provenance (`datasets.info(name)` and `DATA_LICENSE.md`):
-> - **Verified archival benchmarks (`4` files):** `nist_misra1a.csv` (with $N = 14$ water-vapor adsorption observations, NIST StRD), `nist_boxbod.csv` (with $N = 6$ BOD kinetic observations, NIST StRD), `nelson_insulation.csv` (with $N = 40$ Class-B motorette thermal aging specimens across $150\text{–}220$ $^\circ\mathrm{C}$, Nelson & Hahn 1972), and `uss_halfbeak.csv` (with $N = 71$ submarine diesel-engine unscheduled failure events, Ascher & Feingold 1984).
+> - **Verified archival benchmarks (`4` files):** `nist_misra1a.csv` comprising $N = 14$ water-vapor adsorption observations (NIST StRD), `nist_boxbod.csv` comprising $N = 6$ BOD kinetic observations (NIST StRD), `nelson_insulation.csv` comprising $N = 40$ Class-B motorette thermal aging specimens across $150\text{–}220$ $^\circ\mathrm{C}$ (Nelson & Hahn 1972), and `uss_halfbeak.csv` comprising $N = 71$ submarine diesel-engine unscheduled failure events (Ascher & Feingold 1984).
 > - **Physics-grounded synthetic teaching datasets (`7` files tagged `# [SYNTHETIC TEACHING DATASET]`):** `cstr_autocorr.csv`, `extruder_mspc.csv`, `carreau_flow_profiles.csv`, `battery_degradation.csv`, `astana_steppe_extremes.csv`, `duplex_pitting_coupons.csv`, and `polymer_heats_hierarchical.csv`.
 
 ![Stratified reference validation checks and Arrhenius thermal life extrapolation overview](images/checks_overview.png)

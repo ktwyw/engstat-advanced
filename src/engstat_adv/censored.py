@@ -73,27 +73,43 @@ def _check_percentile(p: float) -> float:
     return pv
 
 
-def _log_norm_cdf_diff(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+def _log_norm_cdf_diff(a: np.ndarray, b: np.ndarray, dw: np.ndarray | None = None) -> np.ndarray:
     """Compute log(Phi(b) - Phi(a)) for a < b without catastrophic cancellation in either tail."""
     out = np.empty_like(a, dtype=float)
-    m_pos = a >= 0.0
-    if np.any(m_pos):
-        l1 = special.log_ndtr(-a[m_pos])
-        l2 = special.log_ndtr(-b[m_pos])
-        diff = np.minimum(l2 - l1, -1e-16)
-        out[m_pos] = l1 + np.log(-np.expm1(diff))
+    dw_arr = (b - a) if dw is None else dw
+    w_mid = (0.5 * (a + b)) if dw is None else (a + 0.5 * dw_arr)
+    small = (dw_arr > 0.0) & (dw_arr * np.maximum(1.0, np.abs(w_mid)) < 1e-5)
+    if np.any(small):
+        m = w_mid[small]
+        d = dw_arr[small]
+        c2 = ((d * d) / 24.0) * (m * m - 1.0)
+        out[small] = np.log(d) - 0.5 * np.log(2.0 * np.pi) - 0.5 * m * m + np.log1p(np.maximum(c2, -0.99))
 
-    m_neg = b <= 0.0
-    if np.any(m_neg):
-        l1 = special.log_ndtr(b[m_neg])
-        l2 = special.log_ndtr(a[m_neg])
+    rem = ~small
+    if not np.any(rem):
+        return out
+
+    ar = a[rem]
+    br = b[rem]
+    out_r = np.empty_like(ar, dtype=float)
+    m_pos = ar >= 0.0
+    if np.any(m_pos):
+        l1 = special.log_ndtr(-ar[m_pos])
+        l2 = special.log_ndtr(-br[m_pos])
         diff = np.minimum(l2 - l1, -1e-16)
-        out[m_neg] = l1 + np.log(-np.expm1(diff))
+        out_r[m_pos] = l1 + np.log(-np.expm1(diff))
+
+    m_neg = br <= 0.0
+    if np.any(m_neg):
+        l1 = special.log_ndtr(br[m_neg])
+        l2 = special.log_ndtr(ar[m_neg])
+        diff = np.minimum(l2 - l1, -1e-16)
+        out_r[m_neg] = l1 + np.log(-np.expm1(diff))
 
     m_mid = ~(m_pos | m_neg)
     if np.any(m_mid):
-        am = a[m_mid]
-        bm = b[m_mid]
+        am = ar[m_mid]
+        bm = br[m_mid]
         wide = (bm - am) > 1.0
         res_mid = np.empty_like(am)
         if np.any(wide):
@@ -104,7 +120,8 @@ def _log_norm_cdf_diff(a: np.ndarray, b: np.ndarray) -> np.ndarray:
             l2 = special.log_ndtr(am[~wide])
             diff = np.minimum(l2 - l1, -1e-16)
             res_mid[~wide] = l1 + np.log(-np.expm1(diff))
-        out[m_mid] = res_mid
+        out_r[m_mid] = res_mid
+    out[rem] = out_r
     return out
 
 
@@ -115,14 +132,32 @@ def _log_sev_cdf(w: np.ndarray) -> np.ndarray:
     return np.where(
         w >= 4.0,
         0.0,
-        np.where(w <= -20.0, w - 0.5 * np.exp(np.maximum(w, -745.0)), np.log(-np.expm1(-ew_mid))),
+        np.where(w <= -20.0, w - 0.5 * np.exp(np.clip(w, -745.0, -20.0)), np.log(-np.expm1(-ew_mid))),
     )
 
 
-def _log_sev_cdf_diff(w_lo: np.ndarray, w_hi: np.ndarray) -> np.ndarray:
+def _log_sev_cdf_diff(w_lo: np.ndarray, w_hi: np.ndarray, dw: np.ndarray | None = None) -> np.ndarray:
     """Compute log(exp(-exp(w_lo)) - exp(-exp(w_hi))) for w_lo < w_hi without overflow or cancellation."""
-    diff = np.minimum(w_lo - w_hi, -1e-16)
-    log_delta = w_hi + np.log(-np.expm1(diff))
+    out = np.empty_like(w_lo, dtype=float)
+    dw_arr = (w_hi - w_lo) if dw is None else dw
+    w_mid = (0.5 * (w_lo + w_hi)) if dw is None else (w_lo + 0.5 * dw_arr)
+    ew_scale = np.exp(np.clip(w_mid, -50.0, 50.0))
+    small = (dw_arr > 0.0) & (dw_arr * np.maximum(1.0, np.maximum(np.abs(w_mid), ew_scale)) < 1e-5)
+    if np.any(small):
+        m = w_mid[small]
+        d = dw_arr[small]
+        em = np.exp(np.clip(m, -745.0, 700.0))
+        c2 = ((d * d) / 24.0) * ((1.0 - em) ** 2 - em)
+        out[small] = np.log(d) + m - em + np.log1p(np.maximum(c2, -0.99))
+
+    rem = ~small
+    if not np.any(rem):
+        return out
+
+    wl = w_lo[rem]
+    wh = w_hi[rem]
+    neg_dw = np.minimum(-dw_arr[rem], -1e-300) if dw is not None else np.minimum(wl - wh, -1e-16)
+    log_delta = wh + np.log(-np.expm1(neg_dw))
     mid = (log_delta > -20.0) & (log_delta < 4.0)
     delta_mid = np.exp(np.where(mid, log_delta, 0.0))
     log_one_minus_exp = np.where(
@@ -130,12 +165,13 @@ def _log_sev_cdf_diff(w_lo: np.ndarray, w_hi: np.ndarray) -> np.ndarray:
         0.0,
         np.where(
             log_delta <= -20.0,
-            log_delta - 0.5 * np.exp(np.maximum(log_delta, -745.0)),
+            log_delta - 0.5 * np.exp(np.clip(log_delta, -745.0, -20.0)),
             np.log(-np.expm1(-delta_mid)),
         ),
     )
-    ew_lo = np.where(w_lo <= -745.0, 0.0, np.exp(np.minimum(w_lo, 700.0)))
-    return -ew_lo + log_one_minus_exp
+    ew_lo = np.where(wl <= -745.0, 0.0, np.exp(np.clip(wl, -745.0, 700.0)))
+    out[rem] = -ew_lo + log_one_minus_exp
+    return out
 
 
 def _central_hessian(fn, x: np.ndarray, step: float = 1e-4) -> np.ndarray:
@@ -292,7 +328,8 @@ def fit_interval(lower, upper, dist: str = "weibull", conf: float = 0.95) -> Int
     y_right = np.log(lo_s[m_right]) if n_right else np.empty(0)
     y_left = np.log(hi_s[m_left]) if n_left else np.empty(0)
     y_int_lo = np.log(lo_s[m_int]) if n_interval else np.empty(0)
-    y_int_hi = np.log(hi_s[m_int]) if n_interval else np.empty(0)
+    dy_int = np.log1p((hi[m_int] - lo[m_int]) / lo[m_int]) if n_interval else np.empty(0)
+    y_int_hi = (y_int_lo + dy_int) if n_interval else np.empty(0)
 
     # θ = (log_scale_s, log_shape), where:
     # - Weibull: log_scale_s = log(eta / t_scale), log_shape = log(beta)  -> u = theta[0], s = exp(-theta[1])
@@ -314,8 +351,9 @@ def fit_interval(lower, upper, dist: str = "weibull", conf: float = 0.95) -> Int
                 ll += float(np.sum(_log_sev_cdf(w)))
             if n_interval:
                 w_lo = (y_int_lo - u) / s
-                w_hi = (y_int_hi - u) / s
-                ll += float(np.sum(_log_sev_cdf_diff(w_lo, w_hi)))
+                dw = dy_int / s
+                w_hi = w_lo + dw
+                ll += float(np.sum(_log_sev_cdf_diff(w_lo, w_hi, dw=dw)))
         else:
             if n_exact:
                 w = (y_exact - u) / s
@@ -328,8 +366,9 @@ def fit_interval(lower, upper, dist: str = "weibull", conf: float = 0.95) -> Int
                 ll += float(np.sum(special.log_ndtr(w)))
             if n_interval:
                 w_lo = (y_int_lo - u) / s
-                w_hi = (y_int_hi - u) / s
-                ll += float(np.sum(_log_norm_cdf_diff(w_lo, w_hi)))
+                dw = dy_int / s
+                w_hi = w_lo + dw
+                ll += float(np.sum(_log_norm_cdf_diff(w_lo, w_hi, dw=dw)))
         return ll
 
     pseudo = np.concatenate(

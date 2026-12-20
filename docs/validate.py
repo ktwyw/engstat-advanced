@@ -606,6 +606,27 @@ check(
     atol=0.0,
 )
 
+# Full-rank PCA (n_components == p) exact zero residual Q and zero false Q alarms
+pca_full = mspc.pca_monitor(X_ext_norm, n_components=X_ext_norm.shape[1], alpha=0.01)
+eval_full = pca_full.evaluate(X_ext_norm)
+check(
+    S,
+    "Full-rank PCA (n_components == p) zero residual Q and 0 false alarms",
+    "exact empty residual subspace Q == 0",
+    float(np.max(np.abs(eval_full.q_spe)) + float(np.sum(eval_full.out_of_control_q))),
+    0.0,
+    atol=0.0,
+)
+mc_cal2 = mspc.mcusum(X_ext_norm[:, :2], X_ref=X_ext_norm[:, :2], k=0.5, h=None, arl0=200.0)
+check(
+    S,
+    "Crosier MCUSUM radial Markov-chain h (p=2, k=0.5, ARL0=200)",
+    "Crosier (1988) Table 1 (h = 5.50)",
+    mc_cal2.h,
+    5.50,
+    atol=0.02,
+)
+
 
 # ===========================================================================
 # 4. Rheological Profile Monitoring & Offline/Online Change-Point Detection
@@ -799,7 +820,7 @@ check(
     rtol=1e-5,
 )
 
-# Narrow-interval limit (t*(1 - 1e-7), t*(1 + 1e-7)) -> exact uncensored Weibull MLE
+# Narrow-interval limit (t*(1 - 1e-7), t*(1 + 1e-7)) and ultra-narrow 1e-13 -> exact uncensored MLEs
 fit_wb_narrow = censored.fit_interval(t_unc * (1.0 - 1e-7), t_unc * (1.0 + 1e-7), dist="weibull")
 check(
     S,
@@ -816,6 +837,24 @@ check(
     fit_wb_narrow.b_life(10.0),
     fit_wb_unc.b_life(10.0),
     rtol=1e-5,
+)
+fit_wb_1e13 = censored.fit_interval(t_unc * (1.0 - 1e-13), t_unc * (1.0 + 1e-13), dist="weibull")
+fit_ln_1e13 = censored.fit_interval(t_unc * (1.0 - 1e-13), t_unc * (1.0 + 1e-13), dist="lognorm")
+check(
+    S,
+    "Ultra-narrow 10^-13 interval Weibull beta vs exact uncensored MLE",
+    "2nd-order midpoint Taylor limit (eps=10^-13)",
+    fit_wb_1e13.params["beta"],
+    fit_wb_unc.params["beta"],
+    rtol=1e-6,
+)
+check(
+    S,
+    "Ultra-narrow 10^-13 interval lognormal sigma_log vs exact uncensored MLE",
+    "2nd-order midpoint Taylor limit (eps=10^-13)",
+    fit_ln_1e13.params["sigma_log"],
+    fit_ln_unc.params["sigma_log"],
+    rtol=1e-6,
 )
 
 # Scale equivariance across 10^9 time-unit multiplier with mixed censoring
@@ -1466,6 +1505,27 @@ check(
     rtol=0.06,
 )
 
+# Negative-beta_HL complement (-G(u) <= 0, origin inside failure domain) for SORM and Importance Sampling
+parab_neg_g = lambda u: -parab_g(u)
+sorm_neg = structural.sorm(parab_neg_g, u_margs)
+is_neg = structural.importance_sampling(parab_neg_g, u_margs, n_samples=25_000, seed=42)
+check(
+    S,
+    "Negative-beta_HL Breitung SORM complement identity P_f(-G) == 1 - P_f(G)",
+    "exact safe-complement Breitung Laplace integral",
+    sorm_neg.pf_breitung,
+    1.0 - pf_breitung_exact,
+    rtol=1e-10,
+)
+check(
+    S,
+    "Negative-beta_HL Importance Sampling P_f in (0, 1) matches 1 - P_safe",
+    "safe-complement design-point IS",
+    is_neg.pf_est,
+    1.0 - pf_breitung_exact,
+    rtol=1e-3,
+)
+
 
 # ===========================================================================
 # 9. Selective Inference (FDR Control) & Conformal Prediction
@@ -1619,6 +1679,25 @@ check(
     atol=0.0,
 )
 
+bb_b0 = bayes.beta_binomial(0, 0, prior_a=0.5, prior_b=1.0, conf=0.95)
+bb_b1 = bayes.beta_binomial(0, 0, prior_a=1.0, prior_b=0.5, conf=0.95)
+check(
+    S,
+    "Beta(0.5, 1.0) boundary HPD upper bound == 0.95^2 (mode = 0)",
+    "exact F^-1(0.95) = 0.9025 on [0, hi]",
+    bb_b0.ci_hpd[1] + float(bb_b0.ci_hpd[0] == 0.0 and bb_b0.mode == 0.0) - 1.0,
+    0.95**2,
+    rtol=1e-13,
+)
+check(
+    S,
+    "Beta(1.0, 0.5) boundary HPD lower bound == 1 - 0.95^2 (mode = 1)",
+    "exact 1 - 0.95^2 = 0.0975 on [lo, 1]",
+    bb_b1.ci_hpd[0] + float(bb_b1.ci_hpd[1] == 1.0 and bb_b1.mode == 1.0) - 1.0,
+    1.0 - 0.95**2,
+    rtol=1e-13,
+)
+
 gp = bayes.gamma_poisson(events=4, exposure=12.5, prior_shape=0.5, prior_rate=0.0, conf=0.95)
 check(S, "Gamma-Poisson posterior mean (4.5 / 12.5)", "exact shape / rate", gp.mean, 4.5 / 12.5, rtol=1e-14)
 check(
@@ -1711,6 +1790,18 @@ check(
     float(np.all(pool_res.shrunk_ses < pool_res.raw_ses)),
     1.0,
     atol=0.0,
+)
+
+y_hom_pool = np.array([-1.0, 0.0, 1.0, -1.01, 0.0, 1.01, -0.99, 0.0, 0.99])
+g_hom_pool = np.array([1, 1, 1, 2, 2, 2, 3, 3, 3])
+pool_zero = hierarchical.partial_pooling(y_hom_pool, g_hom_pool)
+check(
+    S,
+    "Exact REML boundary tau_between == 0 recovers pooled N - 1 SD",
+    "exact profiled REML sigma(0) == std(y, ddof=1)",
+    pool_zero.sigma_within + pool_zero.tau_between,
+    float(np.std(y_hom_pool, ddof=1)),
+    rtol=1e-13,
 )
 
 # Paule-Mandel (1982) & DerSimonian-Laird (1986) consensus metrology

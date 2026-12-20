@@ -17,6 +17,17 @@ from ._common import (
     table,
 )
 
+__all__ = [
+    "GroupSequentialBounds",
+    "SPRTOCASNResult",
+    "SPRTResult",
+    "group_sequential_bounds",
+    "sprt_binomial",
+    "sprt_exponential_rate",
+    "sprt_normal",
+    "sprt_oc_asn",
+]
+
 
 @dataclass
 class SPRTResult:
@@ -172,10 +183,11 @@ class SPRTOCASNResult:
     param_grid: np.ndarray
     oc_accept_h0: np.ndarray
     asn: np.ndarray
-    fixed_n: int
+    fixed_n: int | float
 
     def summary(self) -> str:
-        hdr = f"SPRT Analytical OC & ASN (fixed_n={self.fixed_n}, grid_points={self.param_grid.size})"
+        fn_str = f"{self.fixed_n:.4g}" if isinstance(self.fixed_n, float) else str(self.fixed_n)
+        hdr = f"SPRT Analytical OC & ASN (fixed_n={fn_str}, grid_points={self.param_grid.size})"
         idx_sample = np.unique(np.linspace(0, self.param_grid.size - 1, min(7, self.param_grid.size), dtype=int))
         rows = [
             [float(self.param_grid[i]), float(self.oc_accept_h0[i]), float(self.asn[i])]
@@ -361,7 +373,7 @@ def sprt_oc_asn(
         lr = math.log(th1 / th0)
         dr = th1 - th0
         r_star = dr / lr
-        fixed_n = int(math.ceil(((z_alpha * math.sqrt(th0) + z_beta * math.sqrt(th1)) / abs(dr)) ** 2))
+        fixed_n: int | float = float(((z_alpha * math.sqrt(th0) + z_beta * math.sqrt(th1)) / abs(dr)) ** 2)
 
         for i, r_raw in enumerate(grid):
             lam = float(r_raw)

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "engstat-advanced"
-version = "1.0.0"
+version = "1.1.0"
 description = "Advanced Engineering Statistics in Python — Volume II open textbook (32 executed notebooks) and lightweight NumPy/SciPy library for multivariate SPC, accelerated life & degradation reliability, extreme values, FORM/SORM, and Bayesian/sequential inference."
 readme = "README.md"
 requires-python = ">=3.10"

@@ -17,6 +17,15 @@ from ._common import (
     table,
 )
 
+__all__ = [
+    "ConsensusResult",
+    "DiscrepancyFitResult",
+    "HierarchicalPoolingResult",
+    "calibrate_with_discrepancy",
+    "consensus_metrology",
+    "partial_pooling",
+]
+
 
 def _validate_group_ids(group_ids, n: int) -> np.ndarray:
     """Validate 1D group identifiers (integer, float, or string labels), rejecting bool, complex, and NaN."""
@@ -82,7 +91,7 @@ class HierarchicalPoolingResult:
 
 
 def partial_pooling(values, group_ids, conf: float = 0.95) -> HierarchicalPoolingResult:
-    """Fit one-way random-effects partial pooling via pooled within-group SSE and exact 1D REML for ``tau^2 >= 0``."""
+    """Fit one-way random-effects partial pooling via exact joint profiled REML over ``u = tau^2 / sigma^2 >= 0``."""
     y = as_1d(values, "values", min_n=3)
     g = _validate_group_ids(group_ids, y.size)
     c = check_conf(conf)
@@ -97,72 +106,99 @@ def partial_pooling(values, group_ids, conf: float = 0.95) -> HierarchicalPoolin
 
     group_n = counts.astype(int)
     n_float = counts.astype(float)
+    df_tot = float(y.size - 1)
 
-    # Shift-invariant two-pass group means and pooled within-group SSE
+    # Shift-invariant two-pass centering and scale normalization
     y_shift = float(np.mean(y))
     y_c = y - y_shift
+    y_corr = float(np.mean(y_c))
+    y_shift += y_corr
+    y_c = y_c - y_corr
+
     raw_means_c = np.bincount(inv_idx, weights=y_c) / n_float
     raw_means = raw_means_c + y_shift
-    residuals = y_c - raw_means_c[inv_idx]
-    sse_within = float(np.dot(residuals, residuals))
-    sigma2 = sse_within / float(df_within)
-    sigma_within = math.sqrt(sigma2)
+    y_scale = float(np.max(np.abs(y_c)))
 
-    if sigma2 == 0.0:
-        tau2 = float(np.var(raw_means_c, ddof=1))
+    if y_scale == 0.0:
+        sigma2 = 0.0
+        sigma_within = 0.0
+        tau2 = 0.0
     else:
-        # Dimensionless REML optimization over u = tau^2 / sigma^2 >= 0
-        inv_n = 1.0 / n_float
-        m_std = raw_means_c / sigma_within
+        z = y_c / y_scale
+        z_means = raw_means_c / y_scale
+        z_res = z - z_means[inv_idx]
+        sw_z = float(np.dot(z_res, z_res))
 
-        def reml_nll2(u: float) -> float:
-            v = u + inv_n
-            w_u = 1.0 / v
-            sw = float(np.sum(w_u))
-            mu_u = float(np.sum(w_u * m_std)) / sw
-            quad = float(np.sum(w_u * (m_std - mu_u) ** 2))
-            return float(np.sum(np.log(v))) + math.log(sw) + quad
+        if sw_z == 0.0:
+            sigma2 = 0.0
+            sigma_within = 0.0
+            tau2 = float(np.var(raw_means_c, ddof=1))
+        else:
+            # Exact joint profiled REML over u = tau^2 / sigma^2 >= 0:
+            # sigma^2(u) = [S_W + Q(u)] / (N - 1)
+            # -2 ell_REML(u) = (N - 1) ln[S_W + Q(u)] + sum_j ln(u + 1/n_j) + ln sum_j w_j(u)
+            inv_n = 1.0 / n_float
 
-        def reml_score(u: float) -> float:
-            v = u + inv_n
-            w_u = 1.0 / v
-            sw = float(np.sum(w_u))
-            mu_u = float(np.sum(w_u * m_std)) / sw
-            return sw - float(np.sum(w_u * w_u)) / sw - float(np.sum((w_u * (m_std - mu_u)) ** 2))
+            def reml_nll2(u: float) -> float:
+                v = u + inv_n
+                w_u = 1.0 / v
+                sw = float(np.sum(w_u))
+                mu_u = float(np.sum(w_u * z_means)) / sw
+                q_z = float(np.sum(w_u * (z_means - mu_u) ** 2))
+                return df_tot * math.log(sw_z + q_z) + float(np.sum(np.log(v))) + math.log(sw)
 
-        u_grid = np.concatenate([np.array([0.0]), np.logspace(-12, 8, 101)])
-        f_grid = np.array([reml_nll2(float(ug)) for ug in u_grid], dtype=float)
-        idx_min = int(np.argmin(f_grid))
-        u_best = float(u_grid[idx_min])
-        f_best = float(f_grid[idx_min])
+            def reml_score(u: float) -> float:
+                v = u + inv_n
+                w_u = 1.0 / v
+                sw = float(np.sum(w_u))
+                mu_u = float(np.sum(w_u * z_means)) / sw
+                diff_z = z_means - mu_u
+                q_z = float(np.sum(w_u * (diff_z**2)))
+                sig2_u = (sw_z + q_z) / df_tot
+                return sw - float(np.sum(w_u * w_u)) / sw - float(np.sum((w_u * diff_z) ** 2)) / sig2_u
 
-        lo_idx = max(0, idx_min - 2)
-        hi_idx = min(u_grid.size - 1, idx_min + 2)
-        u_lo = float(u_grid[lo_idx])
-        u_hi = float(u_grid[hi_idx])
-        if u_hi > u_lo:
-            opt = optimize.minimize_scalar(
-                reml_nll2,
-                bounds=(u_lo, u_hi),
-                method="bounded",
-                options={"xatol": 1e-14},
-            )
-            if float(opt.fun) < f_best:
-                u_best = float(opt.x)
-                f_best = float(opt.fun)
+            u_grid = np.concatenate([np.array([0.0]), np.logspace(-12, 8, 101)])
+            f_grid = np.array([reml_nll2(float(ug)) for ug in u_grid], dtype=float)
+            idx_min = int(np.argmin(f_grid))
+            u_best = float(u_grid[idx_min])
+            f_best = float(f_grid[idx_min])
 
-            s_lo = reml_score(u_lo)
-            s_hi = reml_score(u_hi)
-            if s_lo < 0.0 < s_hi:
-                u_root = float(optimize.brentq(reml_score, u_lo, u_hi, xtol=1e-14, rtol=1e-14))
-                f_root = reml_nll2(u_root)
-                if f_root <= f_best + 1e-14:
-                    u_best = u_root
-                    f_best = f_root
+            lo_idx = max(0, idx_min - 2)
+            hi_idx = min(u_grid.size - 1, idx_min + 2)
+            u_lo = float(u_grid[lo_idx])
+            u_hi = float(u_grid[hi_idx])
+            if u_hi > u_lo:
+                opt = optimize.minimize_scalar(
+                    reml_nll2,
+                    bounds=(u_lo, u_hi),
+                    method="bounded",
+                    options={"xatol": 1e-14},
+                )
+                if float(opt.fun) < f_best:
+                    u_best = float(opt.x)
+                    f_best = float(opt.fun)
 
-        if f_grid[0] <= f_best:
-            u_best = 0.0
-        tau2 = max(0.0, u_best * sigma2)
+                s_lo = reml_score(u_lo)
+                s_hi = reml_score(u_hi)
+                if s_lo < 0.0 < s_hi:
+                    u_root = float(optimize.brentq(reml_score, u_lo, u_hi, xtol=1e-15, rtol=1e-15))
+                    f_root = reml_nll2(u_root)
+                    if f_root <= f_best + 1e-10 * (1.0 + abs(f_best)):
+                        u_best = u_root
+                        f_best = f_root
+
+            if f_grid[0] <= f_best:
+                u_best = 0.0
+
+            v_best = u_best + inv_n
+            w_best = 1.0 / v_best
+            sw_best = float(np.sum(w_best))
+            mu_best = float(np.sum(w_best * z_means)) / sw_best
+            q_best = float(np.sum(w_best * (z_means - mu_best) ** 2))
+            sigma2_z = (sw_z + q_best) / df_tot
+            sigma2 = (y_scale * y_scale) * sigma2_z
+            sigma_within = y_scale * math.sqrt(sigma2_z)
+            tau2 = max(0.0, u_best * sigma2)
 
     tau_between = math.sqrt(tau2)
     s2_group = sigma2 / n_float

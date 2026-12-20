@@ -260,7 +260,15 @@ def build_pca_extruder_faults() -> None:
     ax_a.axvspan(190.5, 220.5, color=plotting.COLORS["ice"], alpha=0.70, lw=0, label="Zone-3 TC drift")
     ax_a.plot(runs, pca_res.q_spe, "-", color=plotting.COLORS["cobalt"], lw=1.35, label=r"Residual $Q$ (SPE)")
     ooc = pca_res.out_of_control_q
-    ax_a.plot(runs[ooc], pca_res.q_spe[ooc], "o", color=plotting.COLORS["crimson"], ms=3.4, alpha=0.85)
+    ax_a.plot(
+        runs[ooc],
+        pca_res.q_spe[ooc],
+        "o",
+        color=plotting.COLORS["crimson"],
+        ms=3.4,
+        alpha=0.85,
+        label="Out-of-control",
+    )
     ax_a.axhline(
         pca_mod.q_ucl, color=plotting.COLORS["crimson"], ls="--", lw=1.3, label=f"99 % UCL ({pca_mod.q_ucl:.2f})"
     )
@@ -268,8 +276,8 @@ def build_pca_extruder_faults() -> None:
     ax_a.set_xlim(1, 220)
     ax_a.set_xlabel("Extruder telemetry sample (-)")
     ax_a.set_ylabel(r"Residual $Q$ (SPE) (-)")
-    ax_a.legend(loc="upper left", fontsize=7.7)
-    plotting.panel_label(ax_a, "(a)", "8-sensor extruder PCA residual Q chart")
+    ax_a.legend(loc="upper left", fontsize=7.5)
+    plotting.panel_label(ax_a, "(a)", r"8-sensor extruder PCA residual $Q$ chart")
 
     # Dunia-Qin reconstruction on representative Zone-3 TC fault sample (run 210, index 209)
     iso = pca_mod.isolate_sensor_fault(X_ext[209])
@@ -280,11 +288,11 @@ def build_pca_extruder_faults() -> None:
     ]
     ax_b.bar(pos, iso.q_reconstructed, color=bar_cols, width=0.58, alpha=0.88, label=r"Reconstructed $Q_j$")
     ax_b.axhline(
-        iso.q_original, color=plotting.COLORS["ink"], ls=":", lw=1.2, label=f"Raw fault Q ({iso.q_original:.2f})"
+        iso.q_original, color=plotting.COLORS["ink"], ls=":", lw=1.2, label=rf"Raw fault $Q$ ({iso.q_original:.2f})"
     )
-    ax_b.axhline(pca_mod.q_ucl, color=plotting.COLORS["crimson"], ls="--", lw=1.25, label="99 % Q UCL")
+    ax_b.axhline(pca_mod.q_ucl, color=plotting.COLORS["crimson"], ls="--", lw=1.25, label=r"99 % $Q$ UCL")
     ax_b.annotate(
-        f"T_zone3_c\n({iso.fault_magnitude:+.1f} degC)",
+        f"T_zone3_c\n({iso.fault_magnitude:+.1f}" + r" $^\circ\mathrm{C}$)",
         xy=(iso.best_sensor, iso.q_reconstructed[iso.best_sensor] + 0.03),
         xytext=(iso.best_sensor, 0.46 * iso.q_original),
         ha="center",
@@ -316,7 +324,7 @@ def build_rheology_profiles() -> None:
     base_idx = np.flatnonzero(status_b == "in_control")
 
     prof = changepoint.profile_monitor(
-        np.log10(gamma_dot), np.log10(eta_mat), baseline_idx=base_idx, degree=3, alpha=0.005
+        np.log10(gamma_dot), np.log10(eta_mat), baseline_idx=base_idx, degree=2, alpha=0.005
     )
 
     fig, (ax_a, ax_b) = plotting.figure(1, 2, width=8.6, height=3.6)
@@ -337,7 +345,7 @@ def build_rheology_profiles() -> None:
         ax_a.loglog(gamma_dot, eta_mat[i], "o-" if not is_ic else "-", color=col, lw=lw, ms=3.0, alpha=alp, label=lbl)
 
     plotting.slope_triangle(
-        ax_a, x0=15.0, y0=62.0, slope=-0.55, width_decades=0.62, label=r"$n - 1 \approx -0.55$", above=False
+        ax_a, x0=15.0, y0=62.0, slope=-0.62, width_decades=0.62, label=r"$n - 1 = -0.62$", above=False
     )
     ax_a.set_xlabel(r"Shear rate, $\dot{\gamma}$ ($\mathrm{s}^{-1}$)")
     ax_a.set_ylabel(r"Steady-shear viscosity, $\eta$ ($\mathrm{Pa\cdot s}$)")
@@ -363,7 +371,7 @@ def build_rheology_profiles() -> None:
     ax_b.set_xlabel("Polymer dispersion batch number (-)")
     ax_b.set_ylabel(r"Legendre-QR coefficient $T^2$ (-)")
     ax_b.legend(loc="upper left", fontsize=7.8)
-    plotting.panel_label(ax_b, "(b)", "Functional profile Hotelling T2 chart")
+    plotting.panel_label(ax_b, "(b)", r"Functional profile Hotelling $T^2$ chart")
     save_png(fig, "rheology_profiles.png")
 
 
@@ -398,7 +406,7 @@ def build_arrhenius_alt() -> None:
                 f_mid = 1.0 - 0.5 * (s_prev + s_km)
                 t_pts.append(float(t_s[idx_k]))
                 z_pts.append(float(stats.norm.ppf(np.clip(f_mid, 1e-4, 1.0 - 1e-4))))
-        ax_a.plot(t_pts, z_pts, "o", color=col, ms=4.8, label=f"{tc_val} degC failures")
+        ax_a.plot(t_pts, z_pts, "o", color=col, ms=4.8, label=rf"${tc_val}\ ^\circ\mathrm{{C}}$ failures")
         mu_t = af.gamma0 + af.gamma1 * (1000.0 / (tc_val + 273.15))
         t_line = np.exp(mu_t + af.scale_sigma * np.array([-2.25, 2.25]))
         ax_a.plot(t_line, [-2.25, 2.25], "-", color=col, lw=1.55)
@@ -436,7 +444,7 @@ def build_arrhenius_alt() -> None:
         label=rf"Crow-AMSAA ($\hat{{\beta}} = {ca.beta:.2f}$)",
     )
     ax_b.annotate(
-        f"95 % CI on beta:\n[{ca.beta_ci[0]:.2f}, {ca.beta_ci[1]:.2f}]\n(strong wear-out)",
+        r"95 % CI on $\beta$:" + f"\n[{ca.beta_ci[0]:.2f}, {ca.beta_ci[1]:.2f}]\n(strong wear-out)",
         xy=(20.0, float(ca.mean_cumulative(20.0))),
         xytext=(5.0, 48.0),
         arrowprops={"arrowstyle": "->", "color": plotting.COLORS["crimson"], "lw": 1.1},
@@ -487,16 +495,16 @@ def build_pitting_gev_gpd() -> None:
     )
     ax_a.plot(t_emp, tmax_s, "o", color=plotting.COLORS["cobalt"], ms=3.8, alpha=0.82, label="Annual maxima (60 yr)")
     ax_a.set_xscale("log")
+    ax_a.set_ylim(32.6, 52.0)
     ax_a.set_xlabel("Return period, $T$ (years)")
     ax_a.set_ylabel(r"Annual summer maximum, $T_{\max}$ ($^\circ\mathrm{C}$)")
     ax_a.legend(loc="lower right", fontsize=7.7)
     plotting.panel_label(ax_a, "(a)", "Steppe extreme summer GEV return levels")
 
     pits = datasets.load("duplex_pitting_coupons")["depth_um"]
-    u_th = 75.0
+    u_th = 110.0
     gpd_fit = extremes.fit_gpd(pits, threshold=u_th, method="mle")
-    lam_coupon = float(gpd_fit.n_exceed) / 24.0
-    up = gpd_fit.upscale_area(area_ratio=1000.0, lambda_per_unit=lam_coupon)
+    up = gpd_fit.upscale_area(area_ratio=1000.0, wall_thickness=1200.0)
 
     d_grid = np.linspace(u_th, max(float(np.max(pits)) * 1.1, up.q95_max_depth * 1.15), 260)
     f_coupon = gpd_fit.pdf(d_grid)
@@ -513,7 +521,7 @@ def build_pitting_gev_gpd() -> None:
         color=plotting.COLORS["ice"],
         edgecolor=plotting.COLORS["cobalt"],
         alpha=0.75,
-        label=f"Coupon pits > {u_th:.0f} um",
+        label=rf"Coupon pits $> {u_th:.0f}\ \mu\mathrm{{m}}$",
     )
     ax_b.plot(d_grid, f_coupon, "-", color=plotting.COLORS["cobalt"], lw=1.65, label="Coupon GPD tail density")
     ax_b.fill_between(d_grid, 0.0, f_pipe, color=plotting.COLORS["salmon"], alpha=0.38, lw=0)
@@ -525,12 +533,12 @@ def build_pitting_gev_gpd() -> None:
         color=plotting.COLORS["crimson"],
         ls="--",
         lw=1.2,
-        label=f"Upscaled median ({up.median_max_depth:.0f} um)",
+        label=rf"Upscaled median (${up.median_max_depth:.0f}\ \mu\mathrm{{m}}$)",
     )
     ax_b.set_xlabel(r"Corrosion pit depth, $x$ ($\mu\mathrm{m}$)")
     ax_b.set_ylabel(r"Probability density ($\mu\mathrm{m}^{-1}$)")
     ax_b.legend(loc="upper right", fontsize=7.6)
-    plotting.panel_label(ax_b, "(b)", "Duplex steel GPD & 1000x area upscaling")
+    plotting.panel_label(ax_b, "(b)", r"Duplex steel GPD & $1000\times$ area upscaling")
     save_png(fig, "pitting_gev_gpd.png")
 
 
@@ -693,7 +701,7 @@ def build_mspc_ellipse_gif() -> None:
 
         idx = np.arange(1, m + 1)
         max_uni = np.max(np.abs(pts), axis=1)
-        ax_r.axhline(t2_ucl, color=plotting.COLORS["crimson"], ls="--", lw=1.3, label=f"T2 UCL ({t2_ucl:.1f})")
+        ax_r.axhline(t2_ucl, color=plotting.COLORS["crimson"], ls="--", lw=1.3, label=rf"$T^2$ UCL ({t2_ucl:.1f})")
         ax_r.axhline(9.0, color=plotting.COLORS["muted"], ls=":", lw=1.15, label=r"Univariate $Z_{\max}^2 = 9$")
         ax_r.plot(
             idx,
@@ -712,7 +720,7 @@ def build_mspc_ellipse_gif() -> None:
         ax_r.set_xlabel("Sample number (-)")
         ax_r.set_ylabel("Monitoring statistic (-)")
         ax_r.legend(loc="upper left", fontsize=7.3)
-        plotting.panel_label(ax_r, "(b)", f"Sample {m}/{n_tot}: T2 catches drift")
+        plotting.panel_label(ax_r, "(b)", rf"Sample {m}/{n_tot}: $T^2$ catches drift")
 
     save_gif(fig, draw_frame, n_frames=n_tot, name="mspc_ellipse.gif", fps=6)
 
@@ -802,8 +810,11 @@ def build_alt_arrhenius_gif() -> None:
         ax.text(
             0.03,
             0.93,
-            f"T = {tc_now:.0f} degC  (AF = {pr_now.acceleration_factor:.1f}x vs 220 degC)\n"
-            f"Projected B10 = {pr_now.b_life:,.0f} h  (95 % CI: [{ci_lo_now:,.0f}, {ci_hi_now:,.0f}] h)",
+            rf"$T = {tc_now:.0f}\ ^\circ\mathrm{{C}}$  "
+            rf"($\mathrm{{AF}} = {pr_now.acceleration_factor:.1f}\times$ vs $220\ ^\circ\mathrm{{C}}$)"
+            "\n"
+            rf"Projected $B_{{10}} = {pr_now.b_life:,.0f}$ h  "
+            f"(95 % CI: [{ci_lo_now:,.0f}, {ci_hi_now:,.0f}] h)",
             transform=ax.transAxes,
             va="top",
             ha="left",
@@ -817,7 +828,7 @@ def build_alt_arrhenius_gif() -> None:
         ax.set_xlabel(r"Inverse absolute temperature, $1000 / T$ ($\mathrm{K}^{-1}$)")
         ax.set_ylabel(r"Log insulation life, $\log_{10}(t / \mathrm{h})$ (-)")
         ax.legend(loc="lower right", fontsize=7.6)
-        plotting.panel_label(ax, "(a)", "Arrhenius thermal acceleration to service B10")
+        plotting.panel_label(ax, "(a)", r"Arrhenius thermal acceleration to service $B_{10}$")
 
     save_gif(fig, draw_frame, n_frames=n_frames, name="alt_arrhenius.gif", fps=6)
 

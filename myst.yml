@@ -30,9 +30,11 @@ project:
   exclude:
     - README.md
     - CHANGELOG.md
+    - CONTRIBUTING.md
     - DATA_LICENSE.md
     - notebooks/README.md
     - solutions/README.md
+    - showcase/README.md
     - _build/**
   toc:
     - file: docs/intro.md
@@ -52,7 +54,7 @@ project:
         - file: notebooks/05_interval_censoring_competing_risks.ipynb
           title: "05 · Interval Censoring, Turnbull Survival & Competing Risks"
         - file: notebooks/06_accelerated_life_testing.ipynb
-          title: "06 · Accelerated Life Testing: Arrhenius, Eyring & Power Laws"
+          title: "06 · Accelerated Life Testing: Arrhenius Thermal & Inverse-Power-Law Models"
         - file: notebooks/07_degradation_and_rul.ipynb
           title: "07 · Degradation-Path Reliability and Remaining Useful Life"
         - file: notebooks/08_repairable_systems.ipynb
@@ -118,7 +120,7 @@ project:
         - file: docs/THEORY.md
           title: Mathematical Formulations & Algorithms
         - file: docs/VALIDATION.md
-          title: Reference Validation Report (193 Checks)
+          title: Reference Validation Report (202 Checks)
         - file: docs/references.md
           title: Bibliography & Primary Sources
 site:
@@ -126,3 +128,6 @@ site:
   options:
     folders: true
     outline_maxdepth: 2
+  actions:
+    - title: "Volume I (engstat)"
+      url: "https://ktwyw.github.io/engstat/"

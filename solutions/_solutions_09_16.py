@@ -96,8 +96,8 @@ T_emp = 1.0 / (1.0 - p_emp)
 fig, (ax_a, ax_b) = plotting.figure(1, 2)
 
 for ax, fit, prof_map, emp_sorted, col, ylabel in (
-    (ax_a, gev_sum, sum_prof, np.sort(summer_max), plotting.COLORS["crimson"], "Summer maximum temperature (degC)"),
-    (ax_b, gev_win, win_prof, np.sort(cold_mag), plotting.COLORS["cobalt"], "Winter cold magnitude -T_min (degC)"),
+    (ax_a, gev_sum, sum_prof, np.sort(summer_max), plotting.COLORS["crimson"], r"Summer maximum temperature ($^\circ\mathrm{C}$)"),
+    (ax_b, gev_win, win_prof, np.sort(cold_mag), plotting.COLORS["cobalt"], r"Winter cold magnitude $-T_{\min}$ ($^\circ\mathrm{C}$)"),
 ):
     rls = [fit.return_level(float(p), ci_method="delta") for p in periods]
     lv = np.array([r.level for r in rls])
@@ -121,7 +121,7 @@ for ax, fit, prof_map, emp_sorted, col, ylabel in (
             label=lbl,
         )
     ax.set_xscale("log")
-    ax.set_xlabel("Return period T (yr)")
+    ax.set_xlabel(r"Return period $T$ (yr)")
     ax.set_ylabel(ylabel)
     ax.legend(loc="lower right")
 
@@ -332,14 +332,15 @@ assert 0.40 < upscaled.exceed_prob_wall < 0.55
 
 fig, (ax_a, ax_b) = plotting.figure(1, 2)
 
-ax_a.fill_between(mrl.thresholds, mrl.ci_low, mrl.ci_high, color=plotting.COLORS["ice"], alpha=0.85, label="95 % Student-t CI")
+ax_a.fill_between(mrl.thresholds, mrl.ci_low, mrl.ci_high, color=plotting.COLORS["ice"], alpha=0.85, label=r"95 % Student-$t$ CI")
 ax_a.plot(mrl.thresholds, mrl.mean_excess, "o-", color=plotting.COLORS["cobalt"], ms=3.2, lw=1.4, label="Empirical MRL")
 u_line = np.linspace(110.0, 180.0, 40)
 mrl_theo = (gpd_110.scale + gpd_110.shape_xi * (u_line - 110.0)) / (1.0 - gpd_110.shape_xi)
-ax_a.plot(u_line, mrl_theo, "--", color=plotting.COLORS["crimson"], lw=1.7, label="GPD linear trend (u >= 110)")
+ax_a.plot(u_line, mrl_theo, "--", color=plotting.COLORS["crimson"], lw=1.7, label=r"GPD linear trend ($u \geq 110\ \mu\mathrm{m}$)")
 ax_a.axvline(110.0, color=plotting.COLORS["muted"], ls=":", lw=1.2)
-ax_a.set_xlabel("Candidate threshold u (um)")
-ax_a.set_ylabel("Mean excess depth E[X - u | X > u] (um)")
+ax_a.set_ylim(37.0, 88.0)
+ax_a.set_xlabel(r"Candidate threshold $u$ ($\mu\mathrm{m}$)")
+ax_a.set_ylabel(r"Mean excess depth $\mathbb{E}[X - u \mid X > u]$ ($\mu\mathrm{m}$)")
 ax_a.legend(loc="upper left")
 
 ratios = np.geomspace(1.0, 2500.0, 120)
@@ -349,11 +350,11 @@ q95_d = np.array([r.q95_max_depth for r in up_curve])
 
 ax_b.plot(ratios, med_d, "-", color=plotting.COLORS["cobalt"], lw=1.7, label="Median deepest pit")
 ax_b.plot(ratios, q95_d, "-", color=plotting.COLORS["crimson"], lw=1.7, label="95th-percentile deepest pit")
-ax_b.axhline(1200.0, color=plotting.COLORS["ink"], ls="--", lw=1.2, label="1200 um allowance")
+ax_b.axhline(1200.0, color=plotting.COLORS["ink"], ls="--", lw=1.2, label=r"$1200\ \mu\mathrm{m}$ allowance")
 ax_b.axvline(1000.0, color=plotting.COLORS["muted"], ls=":", lw=1.2)
 ax_b.set_xscale("log")
-ax_b.set_xlabel("Surface area upscaling ratio A / A_0 (-)")
-ax_b.set_ylabel("Projected maximum pit depth (um)")
+ax_b.set_xlabel(r"Surface area upscaling ratio $A / A_0$ (-)")
+ax_b.set_ylabel(r"Projected maximum pit depth ($\mu\mathrm{m}$)")
 ax_b.legend(loc="upper left")
 
 plotting.panel_label(ax_a, "(a)", "Mean residual life threshold check")
@@ -1563,7 +1564,7 @@ SOLUTIONS_09_16["15_hierarchical_and_discrepancy"] = {
             md(
                 r"""**Step-by-Step Plan:**
 
-1. Load `polymer_heats_hierarchical` (zero-shear melt viscosity $\eta_0$ in $\mathrm{Pa\cdot s}$ across 12 specialty polyamide synthesis lots with unbalanced sample counts $n_j \in [3, 10]$ per lot) and fit REML one-way random-effects partial pooling via `hierarchical.partial_pooling`.
+1. Load `polymer_heats_hierarchical` (zero-shear melt viscosity $\eta_0$ in $\mathrm{Pa\cdot s}$ across 12 specialty polyamide synthesis lots with unbalanced sample counts $n_j \in [3, 10]$ per lot) and fit REML one-way random-effects partial pooling directly on $\eta_0$ (`eta0_pas`) via `hierarchical.partial_pooling`. (Modeling note: Chapter 15 Case Study 1 pools on log viscosity $\ln\eta_0$ to stabilize multiplicative cup-to-cup CV across wide molecular-weight spans; here lot means remain within $\sim 10$ % of $836$ $\mathrm{Pa\cdot s}$, allowing a direct additive-scale comparison in engineering $\mathrm{Pa\cdot s}$ units while yielding virtually identical shrinkage weights $B_j \approx 10.6\text{–}10.9$ % on the $n_j = 3$ lots.)
 2. Each lot's empirical-Bayes shrunk estimate $\hat\theta_j$ blends its noisy raw lot mean $\bar y_j$ toward the precision-weighted grand mean $\hat\mu$ using shrinkage weight $B_j$, which compares within-lot sampling variance $\hat\sigma^2 / n_j$ to total lot variance $\hat\tau^2 + \hat\sigma^2 / n_j$:
 
 $$
@@ -1616,7 +1617,7 @@ assert float(np.mean(shrunk_widths[small_mask])) < 0.65 * float(np.mean(standalo
 
 fig, (ax_a, ax_b) = plotting.figure(1, 2)
 
-viz.plot_hierarchical_shrinkage(pool, ax=ax_a, xlabel="Zero-shear viscosity eta_0 (Pa.s)")
+viz.plot_hierarchical_shrinkage(pool, ax=ax_a, xlabel=r"Zero-shear viscosity $\eta_0$ ($\mathrm{Pa\cdot s}$)")
 ax_a.set_xlim(585.0, 1190.0)
 ax_a.legend(loc="upper right")
 
@@ -1627,7 +1628,7 @@ ax_b.plot(
     "o-",
     color=plotting.COLORS["cobalt"],
     lw=1.6,
-    label="Shrinkage weight B_j (%)",
+    label=r"Shrinkage weight $B_j$ (%)",
 )
 ax_b.plot(
     pool.group_n[small_mask],
@@ -1635,14 +1636,14 @@ ax_b.plot(
     "D",
     color=plotting.COLORS["crimson"],
     ms=6.0,
-    label="Small lots (n_j = 3)",
+    label=r"Small lots ($n_j = 3$)",
 )
-ax_b.set_xlabel("Replicate measurements per lot n_j (-)")
+ax_b.set_xlabel(r"Replicate measurements per lot $n_j$ (-)")
 ax_b.set_ylabel("Shrinkage pull toward grand mean (%)")
 ax_b.legend(loc="upper right")
 
 plotting.panel_label(ax_a, "(a)", "Multi-lot viscosity shrinkage")
-plotting.panel_label(ax_b, "(b)", "Adaptive pooling vs. lot size n_j")
+plotting.panel_label(ax_b, "(b)", r"Adaptive pooling vs. lot size $n_j$")
 plt.show()"""
             ),
             md(
@@ -1891,7 +1892,7 @@ ax_b.plot(
 )
 ax_b.axvline(mu0, color=plotting.COLORS["muted"], ls=":", lw=1.0)
 ax_b.axvline(mu1, color=plotting.COLORS["muted"], ls=":", lw=1.0)
-ax_b.set_ylim(2.0, 16.5)
+ax_b.set_ylim(2.0, 17.5)
 ax_b.set_xlabel("True lot mean burst pressure (MPa)")
 ax_b.set_ylabel("Expected specimens destroyed E[N] (-)")
 ax_b.legend(loc="upper right")
